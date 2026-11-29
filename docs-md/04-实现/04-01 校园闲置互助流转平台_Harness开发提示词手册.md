@@ -63,30 +63,30 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 
 3、说清“怎么算做完”：给出明确的编译命令、接口返回码、数据库状态或页面操作验收条件。
 
-4、小步提交：每通过一个模块的验收清单立即 `git commit`，出现问题可一键回退。
+4、小步提交：每通过一个模块的验收清单、待成员确认保存上传后再按根目录 `AGENTS.md` 规范精准 `git commit`，出现问题可一键回退。
 
 ## （四）提示词的四段结构
 
-| 段落 | 作用 | 写法示例 |
-| --- | --- | --- |
-| 上下文 | 说明工作目录、现状与依赖表 | 在 `backend/` 中，`item` 与 `item_image` 表已建好，根包为 `com.csu.campusloop` |
-| 任务 | 将模块拆成 4～6 条可执行要求 | 1、`POST /api/items` 发布与编辑；2、图片校验与压缩；3、状态机；4、逻辑删除 |
-| 约束 | 划定边界，落实技术契约与安全红线 | 金额用 `BigDecimal`；状态只走 `changeStatus()`；禁止在 Controller 直接 update |
-| 验收 | 明确可观测的通过标准 | 发布后 `status=0`；审核通过后可见；逻辑删除后列表消失但数据库 `is_deleted=1` |
+| 段落  | 作用               | 写法示例                                                               |
+| --- | ---------------- | ------------------------------------------------------------------ |
+| 上下文 | 说明工作目录、现状与依赖表    | 在 `backend/` 中，`item` 与 `item_image` 表已建好，根包为 `com.csu.campusloop` |
+| 任务  | 将模块拆成 4～6 条可执行要求 | 1、`POST /api/items` 发布与编辑；2、图片校验与压缩；3、状态机；4、逻辑删除                   |
+| 约束  | 划定边界，落实技术契约与安全红线 | 金额用 `BigDecimal`；状态只走 `changeStatus()`；禁止在 Controller 直接 update    |
+| 验收  | 明确可观测的通过标准       | 发布后 `status=0`；审核通过后可见；逻辑删除后列表消失但数据库 `is_deleted=1`                |
 
 ## （五）11 组口径对齐说明（相对通用模板的核心修订）
 
 为确保 Harness 生成的代码与本组已提交的设计文档 100% 一致，本手册相对课程通用模板明确锁定以下 7 项口径：
 
-| 对齐项 | 通用模板原口径 | 11 组本手册锁定口径 |
-| --- | --- | --- |
-| 工程目录与规范 | `D:\work\campus-loop` + 根目录新建 `AGENTS.md` | 相对路径 `backend/` + 编写 `backend/AGENTS.md`（不覆盖根目录团队协作 `AGENTS.md`） |
-| Java 根包与类型 | `com.csu.loop`，未强调主键类型 | 根包 `com.csu.campusloop`，主键统一 `INT` / `Integer`，金额统一 `decimal(10,2)` / `BigDecimal` |
-| 数据表规模 | 12 张基础表 | 15 张表（12 张基础表 + `stat_daily`、`activity`、`activity_join`），仅保留 2 条物理外键 |
-| 接口与错误码 | 非 RESTful 路径，`code=0/非0` | 50 个 `/api/...` RESTful 接口，成功 `code=0, msg="ok"`，失败采用 4 位分域错误码 `1001–5002` |
-| 密码与会话安全 | 密码暂用明文，未拦截停用旧会话 | 密码全程 **BCrypt** 不可逆哈希；拦截器实时复核 `user.status`，停用账号旧会话即时失效（`1005`） |
-| 核销、凭证与申诉 | 双方均可核销、模板未明确目录隔离与公开脱敏验真、未落申诉表 | 所有者出码/发起方核销角色隔离；`certificate/` 非静态流式下载 + 公开脱敏验真；积分申诉复用 `report` 表 |
-| 活动名额与模块序 | Redis Lua 为主，模块 05～09 顺序不同 | 活动名额以 MySQL 事务为唯一真源（Redis 仅前置预筛）；严格按立项书 01～15 编号与 5 人分工排序 |
+| 对齐项        | 通用模板原口径                                   | 11 组本手册锁定口径                                                                        |
+| ---------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| 工程目录与规范    | `D:\work\campus-loop` + 根目录新建 `AGENTS.md` | 相对路径 `backend/` + 编写 `backend/AGENTS.md`（不覆盖根目录团队协作 `AGENTS.md`）                   |
+| Java 根包与类型 | `com.csu.loop`，未强调主键类型                    | 根包 `com.csu.campusloop`，主键统一 `INT` / `Integer`，金额统一 `decimal(10,2)` / `BigDecimal` |
+| 数据表规模      | 12 张基础表                                   | 15 张表（12 张基础表 + `stat_daily`、`activity`、`activity_join`），仅保留 2 条物理外键               |
+| 接口与错误码     | 非 RESTful 路径，`code=0/非0`                  | 50 个 `/api/...` RESTful 接口，成功 `code=0, msg="ok"`，失败采用 4 位分域错误码 `1001–5002`         |
+| 密码与会话安全    | 密码暂用明文，未拦截停用旧会话                           | 密码全程 **BCrypt** 不可逆哈希；拦截器实时复核 `user.status`，停用账号旧会话即时失效（`1005`）                    |
+| 核销、凭证与申诉   | 双方均可核销、模板未明确目录隔离与公开脱敏验真、未落申诉表             | 所有者出码/发起方核销角色隔离；`certificate/` 非静态流式下载 + 公开脱敏验真；积分申诉复用 `report` 表                  |
+| 活动名额与模块序   | Redis Lua 为主，模块 05～09 顺序不同                | 活动名额以 MySQL 事务为唯一真源（Redis 仅前置预筛）；严格按立项书 01～15 编号与 5 人分工排序                          |
 
 # 二、第 0 阶段：项目启动
 
@@ -110,7 +110,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 4、仅保留一个工程探针接口 `GET /api/health`（独立于 50 个业务接口清单之外），返回 `{"code":0,"msg":"ok","data":"up"}`，不写业务类；
 >
-> 5、统一约定 Tomcat 部署 Context Path 为 `/`（或固定 `/campus-loop`，在 JSP、二维码验真链接与自测脚本中保持一致），并在回复中给出 Windows 与 macOS 通用的构建、部署与启动验证步骤。
+> 5、统一约定 Tomcat 部署 Context Path 为 `/campus-loop`（在 JSP、二维码验真链接与自测脚本中保持一致），并在回复中给出 Windows 与 macOS 通用的构建、部署与启动验证步骤。
 >
 > 约束：不使用 Spring Boot；不修改仓库根目录已有文件与 `frontend/`；配置中的路径与密码采用占位符并在注释中说明。
 >
@@ -160,7 +160,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 5、业务工具与缓存：`jedis` `5.2.0`、`thumbnailator` `0.4.20`、`poi-ooxml` `5.2.5`、`itextpdf` `5.5.13` + `itext-asian` `5.2.0`、`zxing` (`core` + `javase` `3.5.3`)；
 >
-> 6、日志、测试与构建插件：`slf4j-api` `2.0.16` + `logback-classic` `1.5.12`、`junit` `4.13.2`，并在 `<build>` 中锁定 `maven-compiler-plugin`（JDK 17 / UTF-8）与 `maven-war-plugin` 版本。
+> 6、日志、测试与构建插件：`slf4j-api` `2.0.16` + `logback-classic` `1.5.12`、`junit` `4.13.2`，并在 `<build>` 中锁定 `maven-compiler-plugin` `3.13.0`（JDK 17 / UTF-8）与 `maven-war-plugin` `3.4.0`。
 >
 > 约束：不引入 Lombok（手写 getter/setter 便于排错与答辩讲解）；不引入 Spring Boot starter；JDK 17 编译无报错。
 >
@@ -278,7 +278,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 要求：
 >
-> 1、`POST /api/auth/login`：校验参数长度（`username` 3～30 位、`password` 6～20 位，`role` 可选且实际权限以库中 `user.role` 为准，参数不合规返 `1001`）；按 DDD 顺序先校验账号存在与 BCrypt 密码（失败统一返 `1004`），再校验 `user.status == 0` 返 `1005`（账号已停用）；登录成功后轮换 Session ID（防会话固定），写入 `userId`、`username`、`role`、`campus`、`authStatus` 并返回角色对应 `redirect`（`admin -> /admin/audit`、`club -> /club/donations`、`student -> /index`）；
+> 1、`POST /api/auth/login`：校验参数长度（`username` 3～30 位、`password` 6～20 位，参数不合规返 `1001`）并做登录失败次数限流（基于 Redis 失败计数，降级不阻断）；按 DDD 顺序先校验账号存在、BCrypt 密码及（若传入 `role` 时）角色一致性（任一不符统一返 `1004`），再校验 `user.status == 0` 返 `1005`（账号已停用）；登录成功后轮换 Session ID（防会话固定），写入 `userId`、`username`、`role`、`campus`、`authStatus` 并返回角色对应 `redirect`（`admin -> /admin/audit`、`club -> /club/donations`、`student -> /index`）；
 >
 > 2、`POST /api/auth/logout`：销毁当前 HttpSession 并返回 `code=0`（未认证账号亦允许正常退出）；
 >
@@ -286,7 +286,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 4、**停用账号旧会话即时失效**：拦截器对受保护请求除校验 Session 外，按主键实时查询 `user.status`，若为 `0` 则立即 `session.invalidate()` 并返回 `1005`；
 >
-> 5、**校园认证、角色与同源校验**：未认证用户（`auth_status != 1`）发起写操作（除退出外）返回 `1003`；支持 `@RequireRole` 校验 `admin` / `club` / `student`（越权返 `1003`）；对会话型 `POST` 写操作校验 `Origin`/`Referer` 同源防 CSRF。
+> 5、**校园认证、角色与同源校验**：未认证用户（`auth_status != 1`）允许执行退出、消息标已读、修改个人资料与修改密码四项自服务操作，但发起业务写操作（发帖/交易/技能/快捐/评价/申诉/举报/活动报名）由各 Service 入口统一返回 `1003`；支持 `@RequireRole` 校验 `admin` / `club` / `student`（越权返 `1003`）；对会话型 `POST` 写操作校验 `Origin`/`Referer` 同源防 CSRF。
 >
 > 约束：不引入完整 Spring Security 框架；响应 JSON 与日志中严禁出现 `password` 字段；登录与退出加 `@OperLog` 注解。
 >
@@ -316,7 +316,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 1、`POST /api/items`（支持发布与编辑，`itemId` 为空即发布，非空即编辑本人非锁定物品）：接收标题（4～40 字）、分类、成色、流转方式（`exchange`/`consign`）、期望物品/价格、校区、面交点、描述（≤500 字）与 1～5 张图片；
 >
-> 2、业务校验：标题与描述敏感词过滤；`consign` 模式价格 `BigDecimal > 0` 且 ≤ 同分类在售均价 3 倍（超限返回 `2002`）；同一账号在售数（`status=1`）上限 10 件（超限返回 `2003`）；信用分 `< 40` 禁止发布、`40～59` 限制在售上限（受限返回 `2004`）；
+> 2、业务校验：标题与描述敏感词过滤；`consign` 模式价格 `BigDecimal > 0` 且 ≤ 同分类在售均价 3 倍（无样本时上限 50,000 元，超限返 `2002`）；同一账号待审+在售总数（`status IN (0, 1) AND is_deleted = 0`）上限 10 件（超限返 `2003`）；信用分 `< 40` 在 7 天观察期内禁止发布、`40～59` 限制待审+在售最多 3 件（受限返 `2004`）；
 >
 > 3、状态机统一收口到 `ItemService.changeStatus(itemId, expectedStatus, targetStatus)`：`0` 待审核 → `1` 在售 → `2` 锁定 → `3` 已完成，`0`/`1` 可下架为 `4`，`4` 编辑重提回 `0`；非法流转或编辑/删除 `status=2` 锁定物品返回 `2102`；
 >
@@ -360,7 +360,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 5、`GET /api/orders/mine`（按 `roleType` 与 `orderStatus` 分页）与 `GET /api/orders/{id}`（仅双方可见，越权返 `1003`）；
 >
-> 6、三段超时巡检定时任务（本模块实现前两段，第三段由模块 05 承接）：`0` 待确认超 24 小时未接单、`1` 已确认超 48 小时未预约（按 `confirm_time` 算），自动置 `4` 已取消并无责成对解锁物品，发站内通知。
+> 6、三段超时巡检定时任务（本模块实现前两段，第三段由模块 05 承接）：`0` 待确认超 `create_time + 24h` 未接单、`1` 已确认超 `confirm_time + 48h` 未预约，均在同一事务内通过带状态与时间条件的 `UPDATE` 置 `4` 已取消，仅条件更新胜出者（影响行数=1）执行无责成对解锁物品回 `1`，事务提交后发站内通知（单笔失败不影响其他订单，下次巡检自动重试）。
 >
 > 约束：锁定、确认、取消必须带状态前置条件更新，禁止在 Controller 写状态变更；不接入任何线上支付逻辑。
 >
@@ -426,9 +426,9 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 2、`GET /api/orders/{id}/qrcode`（**仅限物品所有者 `to_user_id`**，发起方或他人调用返回 `1003`）：校验 `order_status=2` 且未超预约时间 24 小时（已超时按 DDD 返回 `2104`），校验通过后用 ZXing 直接输出 `image/png` 二维码流（不包 `Result<T>`）；
 >
-> 3、`POST /api/orders/{id}/verify`（**仅限流转发起方 `from_user_id`**，物品所有者调用返回 `1003`）：在同一事务内先校验 `verifyCode` 一致性（待面交态下码无效返 `2103`），再执行带时间边界的条件更新 `UPDATE exchange_order SET order_status = 3, finish_time = NOW() WHERE id = ? AND order_status = 2 AND NOW() <= DATE_ADD(appoint_time, INTERVAL 24 HOUR)`；影响行数为 0 时重查订单区分超时（`2104`）与重复/非法状态（`2102`）；仅成功迁移者将关联物品（交换模式两件）置 `3` 已完成、单向调用模块 07 为双方各加 `+5` 分并在事务提交后调用模块 10 发评价提醒；
+> 3、`POST /api/orders/{id}/verify`（**仅限流转发起方 `from_user_id`**，物品所有者调用返回 `1003`）：按 DDD 顺序先校验时效（已超 `appoint_time + 24h` 优先返 `2104`），再校验待面交态下 `verifyCode` 一致性（码无效返 `2103`），随后在同一事务内执行带时间边界的条件更新 `UPDATE exchange_order SET order_status = 3, finish_time = NOW() WHERE id = ? AND order_status = 2 AND NOW() <= DATE_ADD(appoint_time, INTERVAL 24 HOUR)`；影响行数为 0 时重查订单区分超时（`2104`）与重复/非法状态（`2102`）；仅成功迁移者在同一事务内将关联物品（交换模式两件）置 `3` 已完成、单向调用模块 07 为双方各加 `+5` 分，事务提交后调用模块 10 发评价提醒；
 >
-> 4、超时违约定时任务（每小时扫描一次）：扫描 `order_status=2` 且 `NOW() > DATE_ADD(appoint_time, INTERVAL 24 HOUR)` 的订单，通过条件更新 `WHERE id = ? AND order_status = 2 AND NOW() > DATE_ADD(appoint_time, INTERVAL 24 HOUR)` 置 `5` 已违约；仅影响行数为 1 的赢家才成对解锁物品回 `1`、单向调用模块 07 默认扣发起方 `-10` 分（`reason_type='timeout'`，说明支持单次申诉），并发送通知。
+> 4、超时违约定时任务（每小时扫描一次）：扫描 `order_status=2` 且 `NOW() > DATE_ADD(appoint_time, INTERVAL 24 HOUR)` 的订单，单笔独立事务内通过条件更新 `WHERE id = ? AND order_status = 2 AND NOW() > DATE_ADD(appoint_time, INTERVAL 24 HOUR)` 置 `5` 已违约；仅条件更新胜出者（影响行数=1）在同一事务内成对解锁物品回 `1` 并单向调用模块 07 默认扣发起方 `-10` 分（`reason_type='timeout'`，说明支持单次申诉），事务提交后发送通知，异常失败可由下次巡检幂等重试。
 >
 > 约束：严格隔离“所有者出码 / 发起方核销”权限，杜绝任一方独自核销；核销截止边界必须落在 SQL 条件中防止与巡检任务并发竞态；核销加 `@OperLog`。
 >
@@ -494,13 +494,13 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 1、提供公共服务 `CreditService.adjustCredit(userId, reasonType, refId, remark)`：从规则字典读取分值（`publish +2`、`finish +5`、`good_review +3`、`donation +5`、`no_show/timeout -10`、`report_valid -15`、`appeal_refund` 按原扣分回补）；
 >
-> 2、采用原子 SQL 更新 `UPDATE user SET credit_score = GREATEST(0, credit_score + #{delta}) WHERE id = #{userId}` 并同步插入 `credit_log`（扣分时记录**实际扣减分值**，防止原分不足扣分时产生虚高扣分流水），严禁先查后算再更新；
+> 2、在同一事务内对 `user` 行加 `SELECT ... FOR UPDATE` 锁后计算本次实际增减分（扣分最低托底 0 分并计算**实际扣减分值**），再执行更新并同步插入 `credit_log`（确保扣分流水与实际扣分严格一致；严禁无锁先查后算）；
 >
 > 3、信用等级计算：`≥ 90` 优秀、`75～89` 良好、`60～74` 一般、`< 60` 受限（`40～59` 限制待审+在售最多 3 件；`< 40` 进入 7 天暂停发布观察期，按触发跌破 40 分的最近一条扣分流水时间起算）；
 >
 > 4、`GET /api/credits/logs`：分页返回本人积分流水，并匹配 `report` 表返回每条扣分记录对应的申诉状态（未申诉/待复核/已通过/已驳回）；
 >
-> 5、履约评价双接口：`POST /api/reviews`（仅限 `order_status=3` 且完成 7 天内的订单参与双方，超期返 `2302`，靠 `uk_order_from` 防重返 `2301`，好评 `score >= 4` 触发 `+3` 分但同对用户 30 天内高频互评不重复加分）；`GET /api/reviews`（公开接口，按 `userId` 分页查询收到的评价及标签统计 `tagStats`）；
+> 5、履约评价双接口：`POST /api/reviews`（仅限 `order_status=3` 且完成 7 天内的订单参与双方，超期返 `2302`，靠 `uk_order_from` 防重返 `2301`，好评 `score >= 4` 触发 `+3` 分但同对用户 **7 天内**高频互评不重复加分）；`GET /api/reviews`（公开接口，按 `userId` 分页查询收到的评价及标签统计 `tagStats`）；
 >
 > 6、`POST /api/credits/appeals`：在事务内先对目标 `credit_log` 行加 `SELECT ... FOR UPDATE` 锁，校验归属本人且实扣分 `< 0`、尚未存在对应申诉单（重复或并发申诉返 `2102`），按 DDD 固定前缀格式写入 `report` 表（`report_type='积分申诉'`、`item_id=NULL`、`report_content` 记录 `creditLogId` 与申诉理由）。
 >
@@ -676,7 +676,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 3、`GET /api/admin/reports`（支持按 `handleStatus` 与 `reportType` 筛选，同时承接违规举报与 `report_type='积分申诉'` 工单）；
 >
-> 4、`POST /api/admin/reports/{id}/handle`：在事务内以条件更新 `WHERE id = ? AND handle_status = 0` 保证幂等（影响行数为 0 返 `2102`）；违规核实支持下架物品、扣分（`-15`，`report_valid`）、限制发布或停用账号（`user.status=0`，由模块 01 拦截器令其旧会话即时失效）；若为积分申诉通过，在同一事务内按原扣分流水的**实际扣分值**回补（`appeal_refund`），若确认为对方爽约可支持管理员复核转扣违约方并写独立流水；无论通过或驳回均通知申请人；
+> 4、`POST /api/admin/reports/{id}/handle`：在事务内以条件更新 `WHERE id = ? AND handle_status = 0` 保证幂等（影响行数为 0 返 `2102`）；违规核实支持下架物品、扣分（`-15`，`report_valid`）、限制发布或停用账号（`user.status=0`，由模块 01 拦截器令其旧会话即时失效）；若为积分申诉复核，对原 `credit_log` 加锁并校验尚未回补，通过则按原扣分流水的**实际扣分值**回补（`appeal_refund`），若归责确认为对方爽约可由管理员按原超时单据转扣违约方 `-10` 并写独立流水（驳回须填 `remark`）；无论通过或驳回均在事务提交后通知申请人；
 >
 > 5、`POST /api/admin/dicts/{dictType}`：在不新增第 16 张表的前提下严格按 DDD 落地——`category` 分类走数据库表维护（删除被引用分类返 `2102`），成色为只读白名单，自提点与积分规则由默认配置 + 容器外覆盖文件原子持久化并即时刷新内存。
 >
@@ -780,7 +780,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 >
 > 3、`POST /api/activities/{id}/join`（学生）：校验活动未逻辑删除、处于 `status=1` 且未过 `end_time`（否则返 `2102`）；
 >
-> 4、**MySQL 事务唯一真源防超卖**：Redis Lua 脚本仅作高并发前置预筛；若 Redis 归零，按 DDD 短时校准（5 秒防抖）查询 MySQL `remain_quota` 真值，防止扩容或回补失败造成假满额；**正式扣减必须在同一 MySQL 事务内完成**：① 先生成唯一报名凭证号 `join_no`，② 携带 `join_no` 插入 `activity_join`（触发 `uk_activity_user` 重复报名优先返 `2402`），③ 执行 `UPDATE activity SET remain_quota = remain_quota - 1 WHERE id = ? AND status = 1 AND is_deleted = 0 AND end_time > NOW() AND remain_quota > 0`（影响行数为 0 回滚返 `2401`）；
+> 4、**MySQL 事务唯一真源防超卖**：先快速查询当前用户是否已报名（已报名优先返 `2402`，避免满额后重复报名误报 `2401`）；Redis Lua 脚本仅作高并发前置预筛，若 Redis 归零按 DDD 5 秒防抖校准查询 MySQL `remain_quota` 真值防止假满额；**正式扣减在同一 MySQL 事务内按 DDD 顺序完成**：① 执行 `UPDATE activity SET remain_quota = remain_quota - 1 WHERE id = ? AND status = 1 AND is_deleted = 0 AND end_time > NOW() AND remain_quota > 0`（影响行数为 0 时重查活动表，区分非报名中/已结束/已删除返 `2102` 与真满额返 `2401`），② 生成唯一报名凭证号 `join_no` 并插入 `activity_join`（并发触发 `uk_activity_user` 唯一键冲突时回滚事务并返 `2402`）；
 >
 > 5、若前置预筛扣减了 Redis 计数但后续数据库事务因重复报名或异常回滚，必须在 `catch` 块中回补 Redis 计数；若 Redis 不可用，直接跳过前置预筛穿透至 MySQL 事务兜底，绝不产生双路径计数分裂。
 >
@@ -872,7 +872,7 @@ Campus Loop · Harness Development Prompt Handbook (Group 11)
 | 业务 | 13 个人中心（黄子贤） | 资料维护、四类记录与 BCrypt 改密 | `users/me`、`profile`、`password`，敏感字段只读不回传密码 |
 | 业务 | 14 操作日志（黄子贤） | `@OperLog` AOP 异步审计与只读查询 | `GET /api/admin/audit-logs`，不额外查库，无删除入口 |
 | 业务 | 15 换物集市（邓屠政阳） | 活动管理与 MySQL 唯一真源防超卖 | `activities`、`join`，MySQL 事务真源 + Redis 前置预筛，Plan B |
-| 收尾 | 收-1 全链路自测（黄子贤） | 交易与快捐双主线端到端 `curl` 自测 | 断言 HTTP 200 与预期 `code`，失败即停 |
+| 收尾 | 收-1 全链路自测（黄子贤） | 交易与快捐双主线端到端 `curl` 自测 | JSON 断言 `code`，PNG/PDF/Excel 按 `Content-Type` 断言 |
 | 收尾 | 收-2 专项验收（黄子贤） | 15 模块用例 + 7 项安全一致性压测 | 覆盖并发、越权、降级与旧会话失效 |
 | 收尾 | 收-3 文档答辩（蒋岳霖） | 代码与设计文档一致性复核与演示脚本 | 不动 `01-立项/`，不编造实测数据 |
 

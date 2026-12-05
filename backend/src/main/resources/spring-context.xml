@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring 6.2.11 根容器配置：负责 Service、持久层、事务、AOP 与定时任务 -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xmlns:task="http://www.springframework.org/schema/task"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd
+           http://www.springframework.org/schema/tx https://www.springframework.org/schema/tx/spring-tx.xsd
+           http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd
+           http://www.springframework.org/schema/task https://www.springframework.org/schema/task/spring-task.xsd">
+
+    <!-- 加载数据库、外部目录与 Redis 配置文件 -->
+    <context:property-placeholder
+            location="classpath:jdbc.properties,classpath:redis.properties"
+            file-encoding="UTF-8"
+            ignore-unresolvable="true"/>
+
+    <!-- 扫描业务层、配置、切面、定时任务等组件；排除 Web 层注解交由 springmvc.xml 子容器管理 -->
+    <context:component-scan base-package="com.csu.campusloop">
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.RestController"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.ControllerAdvice"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.RestControllerAdvice"/>
+    </context:component-scan>
+
+    <!-- Druid 数据源（延迟初始化，保证第 0 阶段未建库时 /api/health 仍可正常启动验证） -->
+    <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource" destroy-method="close">
+        <property name="driverClassName" value="${jdbc.driver}"/>
+        <property name="url" value="${jdbc.url}"/>
+        <property name="username" value="${jdbc.username}"/>
+        <property name="password" value="${jdbc.password}"/>
+        <property name="initialSize" value="${jdbc.pool.initialSize}"/>
+        <property name="minIdle" value="${jdbc.pool.minIdle}"/>
+        <property name="maxActive" value="${jdbc.pool.maxActive}"/>
+        <property name="maxWait" value="${jdbc.pool.maxWait}"/>
+        <property name="validationQuery" value="${jdbc.pool.validationQuery}"/>
+        <property name="testWhileIdle" value="${jdbc.pool.testWhileIdle}"/>
+        <property name="testOnBorrow" value="${jdbc.pool.testOnBorrow}"/>
+        <property name="testOnReturn" value="${jdbc.pool.testOnReturn}"/>
+    </bean>
+
+    <!-- MyBatis SqlSessionFactory：绑定数据源、全局配置与 XML 映射目录 -->
+    <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <property name="configLocation" value="classpath:mybatis-config.xml"/>
+        <property name="mapperLocations" value="classpath*:mapper/*.xml"/>
+        <property name="typeAliasesPackage" value="com.csu.campusloop.entity"/>
+    </bean>
+
+    <!-- 自动扫描 Mapper 接口并注册为 Spring Bean -->
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.csu.campusloop.mapper"/>
+        <property name="sqlSessionFactoryBeanName" value="sqlSessionFactory"/>
+    </bean>
+
+    <!-- Spring 声明式事务管理器（配合 @Transactional(rollbackFor = Exception.class) 使用） -->
+    <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    <tx:annotation-driven transaction-manager="transactionManager"/>
+
+    <!-- 开启 AspectJ 注解代理（后续承载 @OperLog 操作日志审计切面） -->
+    <aop:aspectj-autoproxy proxy-target-class="true"/>
+
+    <!-- 开启定时任务注解支持（后续承载三段超时自动解锁与每日统计汇总任务） -->
+    <task:annotation-driven/>
+</beans>

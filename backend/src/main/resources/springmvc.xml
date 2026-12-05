@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpringMVC 6.2.11 子容器配置：负责 Controller、JSON 转换、静态资源映射与视图解析 -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd
+           http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+    <!-- 读取外部上传目录占位符（与根容器独立，供静态资源映射使用） -->
+    <context:property-placeholder
+            location="classpath:jdbc.properties"
+            file-encoding="UTF-8"
+            ignore-unresolvable="true"/>
+
+    <!-- 仅扫描 Web 层控制器与全局异常处理器 -->
+    <context:component-scan base-package="com.csu.campusloop" use-default-filters="false">
+        <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.RestController"/>
+        <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.ControllerAdvice"/>
+        <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.RestControllerAdvice"/>
+    </context:component-scan>
+
+    <!-- 开启 SpringMVC 注解驱动（自动注册 Jackson JSON 消息转换器与 Bean Validation） -->
+    <mvc:annotation-driven/>
+
+    <!-- 静态资源映射：仅映射公开的物品实拍图目录 /upload/** 与前端静态资源 /static/** -->
+    <!-- 安全红线：严禁在此映射 /certificate/**，电子捐赠凭证 PDF 只能通过鉴权接口流式下载 -->
+    <mvc:resources mapping="/upload/**" location="file:${file.upload.root}"/>
+    <mvc:resources mapping="/static/**" location="/static/"/>
+
+    <!-- 未匹配的静态请求交回 Tomcat 默认 Servlet 处理 -->
+    <mvc:default-servlet-handler/>
+
+    <!-- JSP 视图解析器（统一对齐手册 /WEB-INF/views/，防止浏览器直接访问裸 JSP） -->
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        <property name="prefix" value="/WEB-INF/views/"/>
+        <property name="suffix" value=".jsp"/>
+    </bean>
+
+    <!-- Jakarta Servlet 6.0 标准文件上传解析器（配合 web.xml 中的 multipart-config 使用） -->
+    <bean id="multipartResolver" class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
+</beans>

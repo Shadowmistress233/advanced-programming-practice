@@ -55,4 +55,114 @@
         WHERE id = #{id}
           AND order_status = #{expectStatus}
     </update>
+
+    <!-- ==================== 模块 03（双模式流转）扩展 ==================== -->
+
+    <resultMap id="ExchangeOrderVOResultMap" type="com.csu.campusloop.vo.ExchangeOrderVO">
+        <id column="order_id" property="orderId"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="trade_mode" property="tradeMode"/>
+        <result column="order_status" property="orderStatus"/>
+        <result column="item_id" property="itemId"/>
+        <result column="item_title" property="itemTitle"/>
+        <result column="item_cover_url" property="itemCoverUrl"/>
+        <result column="offer_item_id" property="offerItemId"/>
+        <result column="offer_item_title" property="offerItemTitle"/>
+        <result column="offer_item_cover_url" property="offerItemCoverUrl"/>
+        <result column="peer_id" property="peerId"/>
+        <result column="peer_name" property="peerName"/>
+        <result column="role_type" property="roleType"/>
+        <result column="appoint_time" property="appointTime"/>
+        <result column="appoint_place" property="appointPlace"/>
+        <result column="finish_time" property="finishTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="close_reason" property="closeReason"/>
+    </resultMap>
+
+    <!-- 接单确认：where 带 order_status = 0，影响行数保证幂等 -->
+    <update id="confirmOrder">
+        UPDATE `exchange_order`
+        SET order_status = 1,
+            confirm_time = NOW()
+        WHERE id = #{id}
+          AND order_status = 0
+    </update>
+
+    <!-- 取消流转：where 带原状态，终态单据绝不会被覆盖 -->
+    <update id="cancelOrder">
+        UPDATE `exchange_order`
+        SET order_status = 4,
+            close_reason = #{closeReason}
+        WHERE id = #{id}
+          AND order_status = #{expectStatus}
+    </update>
+
+    <!-- 我的流转：按 role_type 与状态等值过滤，排序固定不暴露给前端 -->
+    <select id="selectMinePage" resultMap="ExchangeOrderVOResultMap">
+        SELECT o.id                      AS order_id,
+               o.order_no                AS order_no,
+               o.trade_mode              AS trade_mode,
+               o.order_status            AS order_status,
+               o.item_id                 AS item_id,
+               o.offer_item_id           AS offer_item_id,
+               o.appoint_time            AS appoint_time,
+               o.appoint_place           AS appoint_place,
+               o.finish_time             AS finish_time,
+               o.create_time             AS create_time,
+               o.close_reason            AS close_reason,
+               i.title                   AS item_title,
+               i.cover_url               AS item_cover_url,
+               oi.title                  AS offer_item_title,
+               oi.cover_url              AS offer_item_cover_url,
+               CASE WHEN o.from_user_id = #{userId} THEN o.to_user_id ELSE o.from_user_id END AS peer_id,
+               CASE WHEN o.from_user_id = #{userId} THEN tu.real_name ELSE fu.real_name END     AS peer_name,
+               CASE WHEN o.from_user_id = #{userId} THEN 'from' ELSE 'to' END                  AS role_type
+        FROM `exchange_order` o
+        INNER JOIN `item` i ON i.id = o.item_id
+        LEFT JOIN `item` oi ON oi.id = o.offer_item_id
+        LEFT JOIN `user` fu ON fu.id = o.from_user_id
+        LEFT JOIN `user` tu ON tu.id = o.to_user_id
+        WHERE (o.from_user_id = #{userId} OR o.to_user_id = #{userId})
+        <if test="roleType == 'from'">
+            AND o.from_user_id = #{userId}
+        </if>
+        <if test="roleType == 'to'">
+            AND o.to_user_id = #{userId}
+        </if>
+        <if test="orderStatus != null">
+            AND o.order_status = #{orderStatus}
+        </if>
+        ORDER BY o.create_time DESC, o.id DESC
+    </select>
+
+    <!-- 两段超时关单候选：单次巡检限流 200 条，避免长时间持锁 -->
+    <select id="selectTimeoutOrders" resultMap="ExchangeOrderResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `exchange_order`
+        WHERE (order_status = 0 AND create_time &lt;= #{pendingDeadline})
+           OR (order_status = 1 AND confirm_time IS NOT NULL AND confirm_time &lt;= #{confirmedDeadline})
+        ORDER BY id ASC
+        LIMIT 200
+    </select>
+
+    <!-- 0 待确认超时关单：条件中同时锁定状态与时间，重复巡检只会有一次影响行数为 1 -->
+    <update id="closePendingTimeout">
+        UPDATE `exchange_order`
+        SET order_status = 4,
+            close_reason = '超时未接单，系统自动取消'
+        WHERE id = #{id}
+          AND order_status = 0
+          AND create_time &lt;= #{deadline}
+    </update>
+
+    <!-- 1 已确认超时关单（自 confirm_time 起 48 小时未预约） -->
+    <update id="closeConfirmedTimeout">
+        UPDATE `exchange_order`
+        SET order_status = 4,
+            close_reason = '超时未预约面交，系统自动取消'
+        WHERE id = #{id}
+          AND order_status = 1
+          AND confirm_time IS NOT NULL
+          AND confirm_time &lt;= #{deadline}
+    </update>
 </mapper>

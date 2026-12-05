@@ -7,6 +7,23 @@
 const ITEM_ID = "${itemId}";
 const STATUS_TEXT = { 0: "待审核", 1: "在售", 2: "锁定中", 3: "已完成", 4: "已下架" };
 
+// [UI-04] -> [UI-07] 交接：非本人在售物品可发起流转；本人物品转向管理入口
+function buildTradeActions(d) {
+    if (d.owner) {
+        return '<div class="mt-3"><a class="btn btn-outline-primary btn-sm" href="'
+            + CLApi.CTX + '/items/mine">管理我的闲置</a></div>';
+    }
+    if (d.status !== 1) {
+        return '<div class="mt-3 text-muted small">该物品当前不在售，暂不可发起流转。</div>';
+    }
+    const label = d.tradeMode === "exchange" ? "发起以物易物" : "发起低价寄售";
+    return '<div class="mt-3 d-flex gap-2">'
+        + '<a class="btn btn-cl-primary btn-sm" href="' + CLApi.CTX + '/orders/create?itemId=' + d.id + '">'
+        + label + '</a>'
+        + '<a class="btn btn-outline-secondary btn-sm" href="' + CLApi.CTX + '/skills">看看技能交换</a>'
+        + '</div>';
+}
+
 document.addEventListener("DOMContentLoaded", async function () {
     const box = document.getElementById("detailBox");
     try {
@@ -34,7 +51,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             + '发布者：<strong>' + CLApi.escapeHtml(d.ownerName) + '</strong>'
             + '（' + CLApi.escapeHtml(d.ownerCollege || "校内认证用户") + '）｜ 诚信积分：<strong>'
             + CLApi.escapeHtml(d.ownerCreditScore) + '</strong>（' + CLApi.escapeHtml(d.ownerCreditLevel) + '）'
-            + '</div></div></div>';
+            + '</div>'
+            + buildTradeActions(d)
+            + '</div></div>';
     } catch (err) {
         box.innerHTML = '<div class="text-danger">物品不存在或当前不可查看。</div>';
     }

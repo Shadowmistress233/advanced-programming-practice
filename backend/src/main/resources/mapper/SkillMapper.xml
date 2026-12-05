@@ -47,4 +47,86 @@
         WHERE user_id = #{userId}
         ORDER BY create_time DESC, id DESC
     </select>
+
+    <!-- ==================== 模块 04（技能交换板块）扩展 ==================== -->
+
+    <resultMap id="SkillVOResultMap" type="com.csu.campusloop.vo.SkillVO">
+        <id column="id" property="skillId"/>
+        <result column="user_id" property="userId"/>
+        <result column="publisher_name" property="publisherName"/>
+        <result column="publisher_college" property="publisherCollege"/>
+        <result column="publisher_credit_score" property="publisherCreditScore"/>
+        <result column="skill_name" property="skillName"/>
+        <result column="skill_type" property="skillType"/>
+        <result column="level" property="level"/>
+        <result column="expect_skill" property="expectSkill"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 同类有效条数：编辑不增计数、关闭后释放名额 -->
+    <select id="countActiveByUserAndType" resultType="int">
+        SELECT COUNT(1)
+        FROM `skill`
+        WHERE user_id = #{userId}
+          AND skill_type = #{skillType}
+          AND status = 1
+    </select>
+
+    <!-- 技能大厅：仅有效记录；关键词已由 Service 转义 % 与 _（转义符为 !，SQL 侧用 ESCAPE '!'），排序固定 -->
+    <select id="selectPage" resultMap="SkillVOResultMap">
+        SELECT s.id            AS id,
+               s.user_id       AS user_id,
+               s.skill_name    AS skill_name,
+               s.skill_type    AS skill_type,
+               s.level         AS level,
+               s.expect_skill  AS expect_skill,
+               s.create_time   AS create_time,
+               u.real_name     AS publisher_name,
+               u.college       AS publisher_college,
+               u.credit_score  AS publisher_credit_score
+        FROM `skill` s
+        INNER JOIN `user` u ON u.id = s.user_id
+        WHERE s.status = 1
+        <if test="keyword != null and keyword != ''">
+            AND (s.skill_name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR s.expect_skill LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+        </if>
+        <if test="skillType != null">
+            AND s.skill_type = #{skillType}
+        </if>
+        <if test="level != null and level != ''">
+            AND s.level = #{level}
+        </if>
+        ORDER BY s.create_time DESC, s.id DESC
+    </select>
+
+    <!-- 关闭本人技能：带归属与前置状态条件，越权或重复关闭影响行数为 0 -->
+    <update id="closeByOwner">
+        UPDATE `skill`
+        SET status = 0
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND status = 1
+    </update>
+
+    <!-- 重新启用本人技能 -->
+    <update id="reopenByOwner">
+        UPDATE `skill`
+        SET status = 1
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND status = 0
+    </update>
+
+    <!-- 编辑本人有效技能：skill_type 不可改，避免“先发 3 条我能提供再改成我需要”绕过上限 -->
+    <update id="updateActiveByOwner" parameterType="com.csu.campusloop.entity.Skill">
+        UPDATE `skill`
+        SET skill_name = #{skillName},
+            level = #{level},
+            expect_skill = #{expectSkill},
+            description = #{description}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND status = 1
+    </update>
 </mapper>

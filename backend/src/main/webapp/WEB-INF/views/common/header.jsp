@@ -20,9 +20,11 @@
         <div class="collapse navbar-collapse" id="clNav">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                 <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/index">闲置广场</a></li>
+                <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/skills">技能交换</a></li>
                 <c:if test="${sessionScope.SESSION_LOGIN_USER.role == 'student'}">
                     <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/items/publish">发布闲置</a></li>
                     <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/items/mine">我的闲置</a></li>
+                    <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/orders/mine">我的流转</a></li>
                 </c:if>
                 <c:if test="${sessionScope.SESSION_LOGIN_USER.role == 'club'}">
                     <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/club/donations">社团受捐台</a></li>

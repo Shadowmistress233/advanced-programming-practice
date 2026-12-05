@@ -23,6 +23,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class OperLogAspect {
 
     private static final Logger log = LoggerFactory.getLogger(OperLogAspect.class);
+    private static final ThreadLocal<StringBuilder> EXTRA_DETAIL = new ThreadLocal<>();
 
     private final OperLogMapper operLogMapper;
 
@@ -30,10 +31,33 @@ public class OperLogAspect {
         this.operLogMapper = operLogMapper;
     }
 
+    /** 允许被 @OperLog 标注的业务方法附加本次关键单号/结果摘要，合并写入同一条审计日志。 */
+    public static void appendDetail(String detail) {
+        if (detail == null || detail.isBlank()) {
+            return;
+        }
+        StringBuilder sb = EXTRA_DETAIL.get();
+        if (sb != null) {
+            if (sb.length() > 0) {
+                sb.append("; ");
+            }
+            sb.append(detail.trim());
+        }
+    }
+
     @Around("@annotation(operLogAnnotation)")
     public Object aroundOperLog(ProceedingJoinPoint pjp, OperLog operLogAnnotation) throws Throwable {
         LoginUser beforeUser = extractLoginUser();
-        Object result = pjp.proceed();
+        EXTRA_DETAIL.set(new StringBuilder());
+        Object result;
+        String detail;
+        try {
+            result = pjp.proceed();
+            StringBuilder sb = EXTRA_DETAIL.get();
+            detail = sb != null ? sb.toString() : "";
+        } finally {
+            EXTRA_DETAIL.remove();
+        }
         try {
             LoginUser actualUser = extractLoginUser();
             if (actualUser == null) {
@@ -41,9 +65,10 @@ public class OperLogAspect {
             }
             com.csu.campusloop.entity.OperLog record = new com.csu.campusloop.entity.OperLog();
             record.setOperType(operLogAnnotation.type());
-            String desc = operLogAnnotation.desc().isBlank()
+            String baseDesc = operLogAnnotation.desc().isBlank()
                     ? pjp.getSignature().getName()
                     : operLogAnnotation.desc();
+            String desc = detail.isEmpty() ? baseDesc : baseDesc + " [" + detail + "]";
             record.setOperDesc(desc.length() > 250 ? desc.substring(0, 250) : desc);
             if (actualUser != null) {
                 record.setUserId(actualUser.getUserId());

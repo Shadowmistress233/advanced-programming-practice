@@ -52,7 +52,6 @@ public class AuthServiceImpl implements AuthService {
                     throw new BizException(ErrorCode.LOGIN_FAILED, "登录失败次数过多，请 5 分钟后再试");
                 }
             } catch (NumberFormatException ignored) {
-                // 忽略异常脏值
             }
         }
 

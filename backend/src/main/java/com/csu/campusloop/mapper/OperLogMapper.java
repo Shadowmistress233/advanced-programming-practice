@@ -12,9 +12,6 @@ public interface OperLogMapper {
 
     int insert(OperLog operLog);
 
-    List<OperLog> selectList(@Param("userName") String userName,
-                             @Param("operType") String operType);
-
     List<OperLog> filter(@Param("userName") String userName, @Param("operType") String operType,
                          @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 }

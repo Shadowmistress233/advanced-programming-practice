@@ -80,21 +80,41 @@
         window.location.href = CTX + "/login";
     }
 
-    async function refreshUnreadBadge() {
+    function setUnreadBadge(count) {
         const badge = document.getElementById("cl-unread-badge");
         if (!badge) return;
+        if (count > 0) {
+            badge.textContent = count;
+            badge.classList.remove("d-none");
+        } else {
+            badge.classList.add("d-none");
+        }
+    }
+
+    async function fetchUnreadCount() {
         try {
             const resp = await fetch(CTX + "/api/messages/unread-count", { credentials: "same-origin" });
             const json = await resp.json();
-            if (json.code === 0 && json.data && json.data.unreadCount > 0) {
-                badge.textContent = json.data.unreadCount;
-                badge.classList.remove("d-none");
-            } else {
-                badge.classList.add("d-none");
+            if (json.code === 0 && json.data) {
+                return json.data.unreadCount || 0;
             }
+            if (json.code === 1002 || json.code === 1005) {
+                return 0;
+            }
+            return null;
         } catch (e) {
             // 静默忽略未登录或网络抖动
+            return null;
         }
+    }
+
+    async function refreshUnreadBadge() {
+        if (!document.getElementById("cl-unread-badge")) return null;
+        const count = await fetchUnreadCount();
+        if (count !== null) {
+            setUnreadBadge(count);
+        }
+        return count;
     }
 
     window.CLApi = {
@@ -105,8 +125,14 @@
         postJson: postJson,
         postForm: postForm,
         logout: logout,
+        setUnreadBadge: setUnreadBadge,
+        fetchUnreadCount: fetchUnreadCount,
         refreshUnreadBadge: refreshUnreadBadge
     };
 
-    document.addEventListener("DOMContentLoaded", refreshUnreadBadge);
+    document.addEventListener("DOMContentLoaded", function () {
+        if (!document.getElementById("notify-unread")) {
+            refreshUnreadBadge();
+        }
+    });
 })(window);

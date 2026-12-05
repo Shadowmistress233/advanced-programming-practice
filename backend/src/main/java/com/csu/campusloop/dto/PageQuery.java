@@ -9,10 +9,18 @@ public class PageQuery {
     private Integer pageSize = 12;
 
     public int getNormalizedPage() {
-        return (page == null || page < 1) ? 1 : page;
+        return normalizePage(page);
     }
 
     public int getNormalizedPageSize() {
+        return normalizePageSize(pageSize);
+    }
+
+    public static int normalizePage(Integer page) {
+        return (page == null || page < 1) ? 1 : page;
+    }
+
+    public static int normalizePageSize(Integer pageSize) {
         if (pageSize == null || pageSize < 1) {
             return 12;
         }

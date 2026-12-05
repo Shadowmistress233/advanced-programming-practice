@@ -30,17 +30,6 @@
         VALUES (#{userId}, #{skillName}, #{skillType}, #{level}, #{description}, #{expectSkill}, #{status})
     </insert>
 
-    <update id="updateById" parameterType="com.csu.campusloop.entity.Skill">
-        UPDATE `skill`
-        SET skill_name = #{skillName},
-            skill_type = #{skillType},
-            level = #{level},
-            description = #{description},
-            expect_skill = #{expectSkill},
-            status = #{status}
-        WHERE id = #{id}
-    </update>
-
     <select id="selectByUserId" resultMap="SkillResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM `skill`

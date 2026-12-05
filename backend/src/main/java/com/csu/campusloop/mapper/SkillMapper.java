@@ -17,8 +17,6 @@ public interface SkillMapper {
 
     int insert(Skill skill);
 
-    int updateById(Skill skill);
-
     List<Skill> selectByUserId(@Param("userId") Integer userId);
 
     /**

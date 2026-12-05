@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,6 +27,9 @@ import org.springframework.stereotype.Component;
 public class DictConfigHolder implements InitializingBean {
 
     private static final Logger log = LoggerFactory.getLogger(DictConfigHolder.class);
+    public static final List<String> VALID_CONDITIONS = List.of("全新", "九成新", "七成新", "可用");
+    private static final String KEY_PICKUP_POINTS = "campus-loop.pickup-points";
+    private static final String KEY_CREDIT_PREFIX = "campus-loop.credit.";
 
     @Value("${file.dict.override:/data/campus-loop/config/dict-override.properties}")
     private String overrideFilePath;
@@ -75,17 +79,17 @@ public class DictConfigHolder implements InitializingBean {
             Properties props = new Properties();
             try (InputStreamReader reader = new InputStreamReader(Files.newInputStream(overridePath), StandardCharsets.UTF_8)) {
                 props.load(reader);
-                String overridePoints = props.getProperty("campus-loop.pickup-points");
+                String overridePoints = props.getProperty(KEY_PICKUP_POINTS);
                 if (overridePoints != null && !overridePoints.isBlank()) {
                     points = parseCsv(overridePoints);
                 }
-                overrideInt(props, "campus-loop.credit.publish", "publish", rules);
-                overrideInt(props, "campus-loop.credit.finish", "finish", rules);
-                overrideInt(props, "campus-loop.credit.good-review", "good_review", rules);
-                overrideInt(props, "campus-loop.credit.donation", "donation", rules);
-                overrideInt(props, "campus-loop.credit.no-show", "no_show", rules);
-                overrideInt(props, "campus-loop.credit.no-show", "timeout", rules);
-                overrideInt(props, "campus-loop.credit.report-valid", "report_valid", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "publish", "publish", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "finish", "finish", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "good-review", "good_review", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "donation", "donation", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "no-show", "no_show", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "no-show", "timeout", rules);
+                overrideInt(props, KEY_CREDIT_PREFIX + "report-valid", "report_valid", rules);
             } catch (IOException ex) {
                 log.warn("Failed to load dict override file {}, using defaults: {}", overridePath, ex.getMessage());
             }
@@ -93,6 +97,10 @@ public class DictConfigHolder implements InitializingBean {
 
         this.pickupPoints = Collections.unmodifiableList(points);
         this.creditRules = Collections.unmodifiableMap(rules);
+    }
+
+    public static boolean isValidCondition(String conditionLevel) {
+        return conditionLevel != null && VALID_CONDITIONS.contains(conditionLevel);
     }
 
     public List<String> getPickupPoints() {
@@ -105,6 +113,42 @@ public class DictConfigHolder implements InitializingBean {
 
     public int getCreditDelta(String reasonType) {
         return creditRules.getOrDefault(reasonType, 0);
+    }
+
+    public synchronized void savePickupPoints(List<String> points) {
+        saveOverride(KEY_PICKUP_POINTS, String.join(",", points));
+    }
+
+    public synchronized void saveCreditRule(String ruleKey, int delta) {
+        saveOverride(KEY_CREDIT_PREFIX + ruleKey.replace('_', '-'), Integer.toString(delta));
+    }
+
+    private void saveOverride(String key, String value) {
+        Path overridePath = Paths.get(overrideFilePath).toAbsolutePath();
+        try {
+            if (overridePath.getParent() != null) {
+                Files.createDirectories(overridePath.getParent());
+            }
+            Properties props = new Properties();
+            if (Files.exists(overridePath)) {
+                try (var reader = Files.newBufferedReader(overridePath, StandardCharsets.UTF_8)) {
+                    props.load(reader);
+                }
+            }
+            props.setProperty(key, value);
+            Path tmp = Files.createTempFile(overridePath.getParent(), "dict-", ".tmp");
+            try {
+                try (var writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                    props.store(writer, null);
+                }
+                Files.move(tmp, overridePath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+            reload();
+        } catch (IOException ex) {
+            throw new BizException(ErrorCode.DEPENDENCY_UNAVAILABLE, "字典文件无法保存");
+        }
     }
 
     private List<String> parseCsv(String csv) {

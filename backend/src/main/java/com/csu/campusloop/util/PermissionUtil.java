@@ -2,6 +2,7 @@ package com.csu.campusloop.util;
 
 import com.csu.campusloop.config.BizException;
 import com.csu.campusloop.config.ErrorCode;
+import com.csu.campusloop.entity.User;
 import com.csu.campusloop.vo.LoginUser;
 
 /**
@@ -39,5 +40,20 @@ public final class PermissionUtil {
         if (currentUserId == null || !currentUserId.equals(ownerId)) {
             throw new BizException(ErrorCode.FORBIDDEN, "仅允许操作本人发布的资源");
         }
+    }
+
+    public static String displayName(User user) {
+        return user == null ? "" : displayName(user.getRealName(), user.getUsername(), "");
+    }
+
+    public static String displayName(LoginUser user, String fallback) {
+        return user == null ? fallback : displayName(user.getRealName(), user.getUsername(), fallback);
+    }
+
+    public static String displayName(String realName, String username, String fallback) {
+        if (realName != null && !realName.isBlank()) {
+            return realName;
+        }
+        return (username != null && !username.isBlank()) ? username : fallback;
     }
 }

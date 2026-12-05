@@ -10,11 +10,7 @@ import com.csu.campusloop.util.PermissionUtil;
 import com.csu.campusloop.vo.LoginUser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
 import java.util.*;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,17 +19,13 @@ public class AdminDictService {
     private final DictConfigHolder config;
     private final AdminAuditMapper audit;
     private final CategoryMapper categories;
-    private final Path override;
-    private static final List<String> CONDITIONS = List.of("全新", "九成新", "七成新", "可用");
     private static final Map<String, String> RULE_LABELS = Map.of("publish", "发布物品", "finish", "完成流转",
             "good_review", "好评", "donation", "公益捐赠", "no_show", "爽约或超时", "report_valid", "举报核实");
 
-    public AdminDictService(DictConfigHolder config, AdminAuditMapper audit, CategoryMapper categories,
-            @Value("${file.dict.override:/data/campus-loop/config/dict-override.properties}") String path) {
+    public AdminDictService(DictConfigHolder config, AdminAuditMapper audit, CategoryMapper categories) {
         this.config = config;
         this.audit = audit;
         this.categories = categories;
-        this.override = Path.of(path).toAbsolutePath();
     }
 
     @OperLog(type = "ADMIN_DICT", desc = "维护业务字典")
@@ -49,7 +41,7 @@ public class AdminDictService {
             case "category" -> category(op, payload);
             case "condition" -> {
                 if (!"list".equals(op)) throw invalid("成色仅支持查询");
-                yield CONDITIONS;
+                yield DictConfigHolder.VALID_CONDITIONS;
             }
             case "pickup_point", "credit_rule" -> configured(type, op, payload);
             default -> throw invalid("未知字典类型");
@@ -118,7 +110,7 @@ public class AdminDictService {
                     || points.stream().anyMatch(point -> point.contains(","))) {
                 throw invalid("自提点须非空、唯一且不含逗号");
             }
-            persist("campus-loop.pickup-points", String.join(",", points));
+            config.savePickupPoints(points);
             return config.getPickupPoints();
         }
         if (!"list".equals(op)) {
@@ -129,33 +121,12 @@ public class AdminDictService {
                     || (Set.of("no_show", "report_valid").contains(key) ? delta > 0 : delta < 0)) {
                 throw invalid("积分规则键、分值方向或幅度无效（单次变动不得超过 100 分）");
             }
-            persist("campus-loop.credit." + key.replace('_', '-'), Integer.toString(delta));
+            config.saveCreditRule(key, delta);
         }
         return config.getCreditRules().entrySet().stream()
                 .filter(entry -> RULE_LABELS.containsKey(entry.getKey()))
                 .map(entry -> Map.of("key", entry.getKey(), "label", RULE_LABELS.get(entry.getKey()), "delta", entry.getValue()))
                 .toList();
-    }
-
-    private void persist(String key, String value) {
-        try {
-            Files.createDirectories(override.getParent());
-            Properties props = new Properties();
-            if (Files.exists(override)) {
-                try (var reader = Files.newBufferedReader(override, StandardCharsets.UTF_8)) { props.load(reader); }
-            }
-            props.setProperty(key, value);
-            Path tmp = Files.createTempFile(override.getParent(), "dict-", ".tmp");
-            try {
-                try (var writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) { props.store(writer, null); }
-                Files.move(tmp, override, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(tmp);
-            }
-            config.reload();
-        } catch (IOException ex) {
-            throw new BizException(ErrorCode.DEPENDENCY_UNAVAILABLE, "字典文件无法保存");
-        }
     }
 
     private static int integer(ObjectNode p, String field) {

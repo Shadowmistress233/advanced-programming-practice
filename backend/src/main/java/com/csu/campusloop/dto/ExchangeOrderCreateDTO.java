@@ -13,11 +13,9 @@ import jakarta.validation.constraints.Size;
  */
 public class ExchangeOrderCreateDTO {
 
-    /** 目标在售物品 ID（非本人发布）。 */
     @NotNull(message = "请选择目标物品")
     private Integer itemId;
 
-    /** 流转方式：exchange 以物易物 / consign 低价寄售，须与目标物品一致。 */
     @NotBlank(message = "请选择流转方式")
     @Pattern(regexp = "exchange|consign", message = "流转方式仅支持 exchange 或 consign")
     private String tradeMode;
@@ -25,7 +23,6 @@ public class ExchangeOrderCreateDTO {
     /** 交换模式必填：发起人名下在售物品 ID。 */
     private Integer offerItemId;
 
-    /** 留言，≤ 200 字（随站内通知下发）。 */
     @Size(max = 200, message = "留言不能超过 200 字")
     private String message;
 

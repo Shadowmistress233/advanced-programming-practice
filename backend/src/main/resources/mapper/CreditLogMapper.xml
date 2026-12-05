@@ -22,12 +22,6 @@
         VALUES (#{userId}, #{changeValue}, #{reasonType}, #{refId}, #{remark})
     </insert>
 
-    <select id="selectById" resultMap="CreditLogResultMap">
-        SELECT <include refid="Base_Column_List"/>
-        FROM `credit_log`
-        WHERE id = #{id}
-    </select>
-
     <select id="selectByUserId" resultMap="CreditLogResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM `credit_log`

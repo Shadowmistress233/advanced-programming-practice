@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 /**
- * JSP 视图页面路由控制器（模块 01/02 页面入口）。
+ * 通用 JSP 视图页面路由控制器（首页/登录/物品及社团、后台占位入口）。
  */
 @Controller
 public class PageController {

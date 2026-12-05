@@ -1,7 +1,6 @@
 package com.csu.campusloop.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.csu.campusloop.vo.Result;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,16 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class HealthController {
 
-    /**
-     * 工程存活探针接口：GET /api/health
-     * 返回标准结构 {"code":0,"msg":"ok","data":"up"}。
-     */
     @GetMapping("/health")
-    public Map<String, Object> health() {
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("code", 0);
-        result.put("msg", "ok");
-        result.put("data", "up");
-        return result;
+    public Result<String> health() {
+        return Result.ok("up");
     }
 }

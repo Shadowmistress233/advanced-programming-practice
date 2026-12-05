@@ -27,7 +27,7 @@
         <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.RestControllerAdvice"/>
     </context:component-scan>
 
-    <!-- Druid 数据源（延迟初始化，保证第 0 阶段未建库时 /api/health 仍可正常启动验证） -->
+    <!-- Druid 数据源（延迟初始化） -->
     <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource" destroy-method="close">
         <property name="driverClassName" value="${jdbc.driver}"/>
         <property name="url" value="${jdbc.url}"/>
@@ -63,9 +63,9 @@
     </bean>
     <tx:annotation-driven transaction-manager="transactionManager"/>
 
-    <!-- 开启 AspectJ 注解代理（后续承载 @OperLog 操作日志审计切面） -->
+    <!-- 开启 AspectJ 注解代理（承载 @OperLog 与发布守卫切面） -->
     <aop:aspectj-autoproxy proxy-target-class="true"/>
 
-    <!-- 开启定时任务注解支持（后续承载三段超时自动解锁与每日统计汇总任务） -->
+    <!-- 开启定时任务注解支持（承载超时自动解锁等定时任务） -->
     <task:annotation-driven/>
 </beans>

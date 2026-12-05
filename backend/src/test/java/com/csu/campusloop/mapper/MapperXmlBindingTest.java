@@ -2,58 +2,43 @@ package com.csu.campusloop.mapper;
 
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.io.Resources;
-import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.session.Configuration;
 import org.junit.Assert;
 import org.junit.Test;
 
 /**
- * Mapper XML 绑定校验（无需数据库）：
- * 1. 解析各模块 XML，验证 DTD、resultMap、parameterType 等结构合法；
- * 2. 断言接口的每个方法都能在 XML 中找到同名 statement，防止 XML 少写/错拼 id 只在运行期暴露。
+ * 全量 Mapper XML 绑定校验（无需数据库）：
+ * 1. 自动扫描全部 mapper/*.xml，验证结构合法且每个接口方法都能绑定到同名 statement；
+ * 2. 渲染代表性动态 SQL，确保全部参数走 ? 占位符且 LIKE 带显式 ESCAPE。
  */
 public class MapperXmlBindingTest {
 
-    private static final String[] MAPPER_RESOURCES = {
-            "mapper/ExchangeOrderMapper.xml",
-            "mapper/SkillMapper.xml"
-    };
-
     @Test
-    public void testMapperXmlParsesAndBindsEveryInterfaceMethod() throws Exception {
-        Configuration configuration = new Configuration();
-        configuration.setMapUnderscoreToCamelCase(true);
+    public void testAllMapperXmlParseAndBindEveryInterfaceMethod() throws Exception {
+        List<String> resources = discoverMapperXmlResources();
+        Assert.assertTrue("未发现 Mapper XML 文件", resources.size() >= 15);
 
-        for (String resource : MAPPER_RESOURCES) {
-            try (InputStream in = Resources.getResourceAsStream(resource)) {
-                new XMLMapperBuilder(in, configuration, resource, configuration.getSqlFragments()).parse();
-            }
-        }
-
-        assertAllMethodsBound(configuration, ExchangeOrderMapper.class);
-        assertAllMethodsBound(configuration, SkillMapper.class);
-    }
-
-    private void assertAllMethodsBound(Configuration configuration, Class<?> mapperType) {
-        String namespace = mapperType.getName();
-        for (Method method : mapperType.getDeclaredMethods()) {
-            String statementId = namespace + "." + method.getName();
-            Assert.assertTrue("Mapper XML 缺少 statement: " + statementId,
-                    configuration.hasStatement(statementId));
+        Configuration configuration = parseMappers(resources);
+        for (String resource : resources) {
+            String simpleName = resource.substring(resource.lastIndexOf('/') + 1, resource.length() - 4);
+            Class<?> mapperType = Class.forName("com.csu.campusloop.mapper." + simpleName);
+            assertAllMethodsBound(configuration, mapperType);
         }
     }
 
-    /**
-     * 动态 SQL 校验：不连数据库，只渲染 BoundSql，验证 OGNL 条件（roleType 字符串比较、可空状态）
-     * 与逻辑删除/状态过滤确实落在 WHERE 子句中，同时确保全部占位符都是 ?（无 ${} 拼接）。
-     */
     @Test
     public void testDynamicSqlUsesBoundParametersOnly() throws Exception {
-        Configuration configuration = parseMappers();
+        Configuration configuration = parseMappers(discoverMapperXmlResources());
 
         Map<String, Object> fromQuery = new HashMap<>();
         fromQuery.put("userId", 7);
@@ -93,15 +78,39 @@ public class MapperXmlBindingTest {
         Assert.assertFalse("禁止 ${} 拼接", skillSql.contains("${"));
     }
 
-    private Configuration parseMappers() throws Exception {
+    private List<String> discoverMapperXmlResources() throws Exception {
+        Path mapperDir = Paths.get("src/main/resources/mapper");
+        List<String> resources = new ArrayList<>();
+        try (Stream<Path> stream = Files.list(mapperDir)) {
+            stream.filter(p -> p.getFileName().toString().endsWith(".xml"))
+                    .sorted()
+                    .forEach(p -> resources.add("mapper/" + p.getFileName()));
+        }
+        return resources;
+    }
+
+    private Configuration parseMappers(List<String> resources) throws Exception {
         Configuration configuration = new Configuration();
         configuration.setMapUnderscoreToCamelCase(true);
-        for (String resource : MAPPER_RESOURCES) {
+        for (String resource : resources) {
             try (InputStream in = Resources.getResourceAsStream(resource)) {
+                Assert.assertNotNull("找不到 Mapper XML 资源: " + resource, in);
                 new XMLMapperBuilder(in, configuration, resource, configuration.getSqlFragments()).parse();
             }
         }
         return configuration;
+    }
+
+    private void assertAllMethodsBound(Configuration configuration, Class<?> mapperType) {
+        String namespace = mapperType.getName();
+        for (Method method : mapperType.getDeclaredMethods()) {
+            if (method.isSynthetic() || method.isBridge()) {
+                continue;
+            }
+            String statementId = namespace + "." + method.getName();
+            Assert.assertTrue("Mapper XML 缺少 statement: " + statementId,
+                    configuration.hasStatement(statementId));
+        }
     }
 
     private String normalize(String sql) {

@@ -1,9 +1,11 @@
 package com.csu.campusloop.service.impl;
 
 import com.csu.campusloop.config.BizException;
+import com.csu.campusloop.config.DictConfigHolder;
 import com.csu.campusloop.config.ErrorCode;
 import com.csu.campusloop.dto.ItemMineQuery;
 import com.csu.campusloop.dto.ItemSaveDTO;
+import com.csu.campusloop.dto.PageQuery;
 import com.csu.campusloop.entity.Category;
 import com.csu.campusloop.entity.Item;
 import com.csu.campusloop.entity.ItemImage;
@@ -12,6 +14,8 @@ import com.csu.campusloop.mapper.CategoryMapper;
 import com.csu.campusloop.mapper.ItemImageMapper;
 import com.csu.campusloop.mapper.ItemMapper;
 import com.csu.campusloop.mapper.UserMapper;
+import com.csu.campusloop.service.AuthService;
+import com.csu.campusloop.service.CreditService;
 import com.csu.campusloop.service.FileStorageService;
 import com.csu.campusloop.service.ItemService;
 import com.csu.campusloop.util.PermissionUtil;
@@ -24,13 +28,12 @@ import com.csu.campusloop.vo.ItemStateVO;
 import com.csu.campusloop.vo.ItemVO;
 import com.csu.campusloop.vo.LoginUser;
 import com.csu.campusloop.vo.PageResult;
+import com.csu.campusloop.vo.UserAuthStateVO;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +50,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class ItemServiceImpl implements ItemService {
 
-    private static final Set<String> VALID_CONDITIONS = new HashSet<>(Arrays.asList("全新", "九成新", "七成新", "可用"));
     private static final BigDecimal MAX_DEFAULT_PRICE = new BigDecimal("50000.00");
     private static final BigDecimal THREE = new BigDecimal("3");
     private static final long TAG_TTL_SECONDS = 30L * 24 * 3600;
@@ -56,6 +58,7 @@ public class ItemServiceImpl implements ItemService {
     private final ItemImageMapper itemImageMapper;
     private final CategoryMapper categoryMapper;
     private final UserMapper userMapper;
+    private final AuthService authService;
     private final FileStorageService fileStorageService;
     private final RedisHelper redisHelper;
 
@@ -63,12 +66,14 @@ public class ItemServiceImpl implements ItemService {
                            ItemImageMapper itemImageMapper,
                            CategoryMapper categoryMapper,
                            UserMapper userMapper,
+                           AuthService authService,
                            FileStorageService fileStorageService,
                            RedisHelper redisHelper) {
         this.itemMapper = itemMapper;
         this.itemImageMapper = itemImageMapper;
         this.categoryMapper = categoryMapper;
         this.userMapper = userMapper;
+        this.authService = authService;
         this.fileStorageService = fileStorageService;
         this.redisHelper = redisHelper;
     }
@@ -94,7 +99,7 @@ public class ItemServiceImpl implements ItemService {
         if (category == null || !Integer.valueOf(1).equals(category.getIsShow())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "所选物品分类无效或已隐藏");
         }
-        if (!VALID_CONDITIONS.contains(dto.getConditionLevel())) {
+        if (!DictConfigHolder.isValidCondition(dto.getConditionLevel())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "成色仅支持：全新/九成新/七成新/可用");
         }
         String hitWord = SensitiveWordUtil.findHit(dto.getTitle() + " " + (dto.getDescription() != null ? dto.getDescription() : ""));
@@ -288,9 +293,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public PageResult<ItemVO> pageOnSale(Integer categoryId, String campus, String tradeMode, String keyword, int page, int pageSize) {
-        int p = Math.max(1, page);
-        int ps = Math.min(Math.max(1, pageSize), 50);
-        PageHelper.startPage(p, ps);
+        PageHelper.startPage(PageQuery.normalizePage(page), PageQuery.normalizePageSize(pageSize));
         List<Item> list = itemMapper.selectOnSaleList(categoryId, campus, tradeMode, keyword);
         PageInfo<Item> pageInfo = new PageInfo<>(list);
         return PageResult.from(pageInfo, toItemVOList(list));
@@ -305,7 +308,7 @@ public class ItemServiceImpl implements ItemService {
         // 公开接口若携带 Session，需实时复核账号有效态与最新角色，防止停用/降权旧会话越权查看未上架物品
         LoginUser verifiedCurrent = null;
         if (current != null && current.getUserId() != null) {
-            com.csu.campusloop.vo.UserAuthStateVO state = userMapper.selectAuthStateById(current.getUserId());
+            UserAuthStateVO state = authService.getAuthState(current.getUserId());
             if (state != null && Integer.valueOf(1).equals(state.getStatus())) {
                 verifiedCurrent = new LoginUser();
                 verifiedCurrent.setUserId(current.getUserId());
@@ -315,7 +318,6 @@ public class ItemServiceImpl implements ItemService {
         }
         boolean isOwner = verifiedCurrent != null && item.getOwnerId().equals(verifiedCurrent.getUserId());
         boolean isAdmin = verifiedCurrent != null && "admin".equals(verifiedCurrent.getRole());
-        // 非在售态仅本人与有效管理员可见
         if (!Integer.valueOf(1).equals(item.getStatus()) && !isOwner && !isAdmin) {
             throw new BizException(ErrorCode.INVALID_STATE, "该物品当前未上架展示");
         }
@@ -338,11 +340,11 @@ public class ItemServiceImpl implements ItemService {
         vo.setId(item.getId());
         vo.setOwnerId(item.getOwnerId());
         if (owner != null) {
-            vo.setOwnerName(owner.getRealName() != null ? owner.getRealName() : owner.getUsername());
+            vo.setOwnerName(PermissionUtil.displayName(owner));
             vo.setOwnerCollege(owner.getCollege());
             int score = owner.getCreditScore() != null ? owner.getCreditScore() : 100;
             vo.setOwnerCreditScore(score);
-            vo.setOwnerCreditLevel(resolveCreditLevel(score));
+            vo.setOwnerCreditLevel(CreditService.resolveLevel(score));
         }
         vo.setOwner(isOwner);
         vo.setTitle(item.getTitle());
@@ -404,18 +406,5 @@ public class ItemServiceImpl implements ItemService {
             result.add(vo);
         }
         return result;
-    }
-
-    private String resolveCreditLevel(int score) {
-        if (score >= 95) {
-            return "信用极佳";
-        }
-        if (score >= 80) {
-            return "信用良好";
-        }
-        if (score >= 60) {
-            return "信用正常";
-        }
-        return "信用受限";
     }
 }

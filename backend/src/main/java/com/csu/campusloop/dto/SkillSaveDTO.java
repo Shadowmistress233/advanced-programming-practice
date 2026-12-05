@@ -10,25 +10,21 @@ import jakarta.validation.constraints.Size;
  */
 public class SkillSaveDTO {
 
-    /** 为空表示新增，非空表示编辑或关闭本人技能。 */
     private Integer skillId;
 
-    /** 技能名称，≤ 50 字。 */
     @Size(max = 50, message = "技能名称不能超过 50 字")
     private String skillName;
 
-    /** 技能类型：1 我能提供 / 2 我需要（发布后不可修改）。 */
+    /** 1 我能提供 / 2 我需要（发布后不可修改）。 */
     private Integer skillType;
 
-    /** 熟练度：入门 / 熟练 / 精通。 */
+    /** 入门 / 熟练 / 精通。 */
     @Size(max = 20, message = "熟练度取值过长")
     private String level;
 
-    /** 期望交换内容，≤ 100 字。 */
     @Size(max = 100, message = "期望交换内容不能超过 100 字")
     private String expectSkill;
 
-    /** 服务时间与说明，≤ 500 字。 */
     @Size(max = 500, message = "服务说明不能超过 500 字")
     private String description;
 

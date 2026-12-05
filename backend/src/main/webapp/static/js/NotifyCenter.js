@@ -17,22 +17,15 @@
     function showUnread(count) {
         unreadCount = count;
         byId("notify-unread").textContent = count ? count + " 条未读" : "";
-        const badge = byId("cl-unread-badge");
-        if (badge) {
-            badge.textContent = count;
-            badge.classList.toggle("d-none", count === 0);
-        }
+        api.setUnreadBadge(count);
         readAll.disabled = busy || count === 0;
     }
 
     async function refreshUnread() {
         const revision = ++unreadRequest;
-        try {
-            const response = await fetch(api.CTX + "/api/messages/unread-count", { credentials: "same-origin" });
-            const result = await response.json();
-            if (revision === unreadRequest && result.code === 0) showUnread(result.data.unreadCount);
-        } catch (error) {
-            // 轮询失败时保留上次成功读取的未读数。
+        const count = await api.fetchUnreadCount();
+        if (revision === unreadRequest && count !== null) {
+            showUnread(count);
         }
     }
 

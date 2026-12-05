@@ -1,6 +1,7 @@
 package com.csu.campusloop.service;
 
 import com.csu.campusloop.aspect.OperLog;
+import com.csu.campusloop.aspect.OperLogAspect;
 import com.csu.campusloop.config.*;
 import com.csu.campusloop.dto.*;
 import com.csu.campusloop.entity.Item;
@@ -11,7 +12,6 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import java.util.List;
 import java.util.TreeSet;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,16 +20,14 @@ public class AdminAuditService {
     private final AdminAuditMapper mapper;
     private final ItemService items;
     private final CreditService credits;
-    private final ApplicationEventPublisher events;
-    private final AdminAuditTrail trail;
+    private final NotifyService notifications;
 
     public AdminAuditService(AdminAuditMapper mapper, ItemService items, CreditService credits,
-                             ApplicationEventPublisher events, AdminAuditTrail trail) {
+                             NotifyService notifications) {
         this.mapper = mapper;
         this.items = items;
         this.credits = credits;
-        this.events = events;
-        this.trail = trail;
+        this.notifications = notifications;
     }
 
     public PageResult<PendingItemVO> pending(LoginUser admin, String campus, Integer categoryId, PageQuery page) {
@@ -56,9 +54,9 @@ public class AdminAuditService {
             if (pass) {
                 credits.changeScoreByRule(item.getOwnerId(), "publish", id, "物品审核通过");
             }
-            trail.record(admin, "ITEM_AUDIT_RESULT", "itemId=" + id + (pass ? " status=1" : " status=4"));
+            OperLogAspect.appendDetail("itemId=" + id + (pass ? " status=1" : " status=4"));
             String decision = pass ? "已通过审核" : "被驳回：" + request.getReason();
-            events.publishEvent(new AuditNotice(item.getOwnerId(), "物品审核结果", item.getTitle() + decision));
+            notifications.sendAfterCommit(item.getOwnerId(), "物品审核结果", item.getTitle() + decision, "audit");
         }
         return ids.size();
     }

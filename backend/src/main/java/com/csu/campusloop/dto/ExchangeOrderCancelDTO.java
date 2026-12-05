@@ -11,10 +11,8 @@ import jakarta.validation.constraints.Size;
  */
 public class ExchangeOrderCancelDTO {
 
-    /** 路径参数：流转单 ID。 */
     private Integer id;
 
-    /** 取消原因（必填，≤ 255 字）。 */
     @NotBlank(message = "取消原因不能为空")
     @Size(max = 255, message = "取消原因不能超过 255 字")
     private String closeReason;

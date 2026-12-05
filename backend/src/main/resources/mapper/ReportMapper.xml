@@ -20,12 +20,6 @@
         handle_status, handle_user, handle_time, create_time
     </sql>
 
-    <select id="selectById" resultMap="ReportResultMap">
-        SELECT <include refid="Base_Column_List"/>
-        FROM `report`
-        WHERE id = #{id}
-    </select>
-
     <insert id="insert" parameterType="com.csu.campusloop.entity.Report" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `report` (
             item_id, reporter_id, report_type, report_content,
@@ -35,15 +29,4 @@
             #{handleStatus}, #{handleUser}, #{handleTime}
         )
     </insert>
-
-    <select id="selectByStatus" resultMap="ReportResultMap">
-        SELECT <include refid="Base_Column_List"/>
-        FROM `report`
-        <where>
-            <if test="handleStatus != null">
-                handle_status = #{handleStatus}
-            </if>
-        </where>
-        ORDER BY create_time DESC, id DESC
-    </select>
 </mapper>

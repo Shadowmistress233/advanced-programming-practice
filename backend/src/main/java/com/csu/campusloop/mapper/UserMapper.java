@@ -20,6 +20,4 @@ public interface UserMapper {
     int insert(User user);
 
     int updateCreditScoreDelta(@Param("id") Integer id, @Param("delta") Integer delta);
-
-    int updateStatus(@Param("id") Integer id, @Param("status") Integer status);
 }

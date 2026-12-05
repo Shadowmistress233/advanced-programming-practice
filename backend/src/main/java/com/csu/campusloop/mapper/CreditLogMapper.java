@@ -11,7 +11,5 @@ public interface CreditLogMapper {
 
     int insert(CreditLog creditLog);
 
-    CreditLog selectById(@Param("id") Integer id);
-
     List<CreditLog> selectByUserId(@Param("userId") Integer userId);
 }

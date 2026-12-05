@@ -11,6 +11,7 @@ import com.csu.campusloop.entity.User;
 import com.csu.campusloop.mapper.NotifyMapper;
 import com.csu.campusloop.mapper.SkillMapper;
 import com.csu.campusloop.mapper.UserMapper;
+import com.csu.campusloop.service.CreditService;
 import com.csu.campusloop.service.SkillService;
 import com.csu.campusloop.util.PermissionUtil;
 import com.csu.campusloop.vo.LoginUser;
@@ -124,7 +125,6 @@ public class SkillServiceImpl implements SkillService {
             return new SkillStatusVO(dto.getSkillId(), STATUS_ACTIVE);
         }
 
-        // 新增
         validateNewSkill(dto);
         checkActiveLimit(userId, dto.getSkillType());
         Skill entity = new Skill();
@@ -182,11 +182,11 @@ public class SkillServiceImpl implements SkillService {
 
         User publisher = userMapper.selectById(skill.getUserId());
         if (publisher != null) {
-            vo.setPublisherName(displayName(publisher));
+            vo.setPublisherName(PermissionUtil.displayName(publisher));
             vo.setPublisherCollege(publisher.getCollege());
             int score = publisher.getCreditScore() != null ? publisher.getCreditScore() : 100;
             vo.setPublisherCreditScore(score);
-            vo.setPublisherCreditLevel(creditLevel(score));
+            vo.setPublisherCreditLevel(CreditService.resolveLevel(score));
         }
 
         boolean owner = current.getUserId().equals(skill.getUserId());
@@ -218,7 +218,7 @@ public class SkillServiceImpl implements SkillService {
             Notify notify = new Notify();
             notify.setUserId(skill.getUserId());
             notify.setTitle("收到技能互换邀约");
-            notify.setContent("「" + realNameOf(current) + "」对你的技能「" + skill.getSkillName()
+            notify.setContent("「" + PermissionUtil.displayName(current, "") + "」对你的技能「" + skill.getSkillName()
                     + "」发起了互换邀约。留言：" + message);
             notify.setNotifyType(NOTIFY_TYPE_SYSTEM);
             notify.setIsRead(0);
@@ -233,7 +233,7 @@ public class SkillServiceImpl implements SkillService {
 
     /**
      * 双向互补判定：当前用户“我需要”∩ 发布者“我能提供”，以及当前用户“我能提供”∩ 发布者“我需要”。
-     * 比较前先去空格、全角转半角、忽略大小写；命中的技能名取发布者侧原始写法作为展示依据。
+     * 比较前先去空格、全角转半角、忽略大小写；命中的技能名取提供方（“我能提供”侧）原始写法作为展示依据。
      */
     private void fillComplementary(SkillDetailVO vo, Integer currentUserId, Integer publisherId) {
         Map<String, String> myProvides = activeSkillNames(currentUserId, TYPE_OFFER);
@@ -387,29 +387,6 @@ public class SkillServiceImpl implements SkillService {
             return "我能提供";
         }
         return Integer.valueOf(TYPE_NEED).equals(skillType) ? "我需要" : "未知类型";
-    }
-
-    private String displayName(User user) {
-        return user.getRealName() != null && !user.getRealName().isBlank()
-                ? user.getRealName() : user.getUsername();
-    }
-
-    private String realNameOf(LoginUser current) {
-        return current.getRealName() != null && !current.getRealName().isBlank()
-                ? current.getRealName() : current.getUsername();
-    }
-
-    private String creditLevel(int score) {
-        if (score >= 95) {
-            return "信用极佳";
-        }
-        if (score >= 80) {
-            return "信用良好";
-        }
-        if (score >= 60) {
-            return "信用正常";
-        }
-        return "信用受限";
     }
 
     private String trimToNull(String value) {

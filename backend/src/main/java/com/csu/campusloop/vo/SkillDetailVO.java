@@ -9,7 +9,7 @@ import java.util.List;
  *
  * <p>两档互补口径并存，便于前端分层展示：
  * <ul>
- *   <li>{@code complementary}：<b>双向</b>命中（我需要的对方能提供 且 我需要技能对方也需要我的技能），
+ *   <li>{@code complementary}：<b>双向</b>命中（我需要的对方能提供 且 对方需要的我能提供），
  *       对齐《03-05》四（四）3 的“高度互补”判定；</li>
  *   <li>{@code highlyComplementary}：<b>任一方向</b>命中即置真，对齐 04-01 提示词第 3 条的判据，
  *       作为“有互换空间”的弱提示。</li>

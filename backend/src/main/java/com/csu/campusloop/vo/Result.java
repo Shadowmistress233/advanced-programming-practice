@@ -36,10 +36,6 @@ public class Result<T> {
         return new Result<>(errorCode.getCode(), msg, null);
     }
 
-    public static <T> Result<T> fail(int code, String msg) {
-        return new Result<>(code, msg, null);
-    }
-
     public int getCode() { return code; }
     public void setCode(int code) { this.code = code; }
     public String getMsg() { return msg; }

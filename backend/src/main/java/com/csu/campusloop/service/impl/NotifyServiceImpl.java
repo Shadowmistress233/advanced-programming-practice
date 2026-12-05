@@ -13,8 +13,13 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 站内消息服务实现（模块 10 底座）。
@@ -26,9 +31,12 @@ public class NotifyServiceImpl implements NotifyService {
     private static final Set<String> TYPES = Set.of("order", "audit", "credit", "system");
 
     private final NotifyMapper notifyMapper;
+    private final TransactionTemplate requiresNewTx;
 
-    public NotifyServiceImpl(NotifyMapper notifyMapper) {
+    public NotifyServiceImpl(NotifyMapper notifyMapper, PlatformTransactionManager transactionManager) {
         this.notifyMapper = notifyMapper;
+        this.requiresNewTx = new TransactionTemplate(transactionManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @Override
@@ -46,6 +54,27 @@ public class NotifyServiceImpl implements NotifyService {
             notifyMapper.insert(notify);
         } catch (Exception ex) {
             log.warn("Failed to send notify to userId={}: {}", userId, ex.getMessage());
+        }
+    }
+
+    @Override
+    public void sendAfterCommit(Integer userId, String title, String content, String notifyType) {
+        if (userId == null || title == null || title.isBlank()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        requiresNewTx.executeWithoutResult(status -> send(userId, title, content, notifyType));
+                    } catch (Exception ex) {
+                        log.warn("Failed to send post-commit notify to userId={}: {}", userId, ex.getMessage());
+                    }
+                }
+            });
+        } else {
+            send(userId, title, content, notifyType);
         }
     }
 

@@ -72,10 +72,4 @@
         SET credit_score = GREATEST(0, credit_score + #{delta})
         WHERE id = #{id}
     </update>
-
-    <update id="updateStatus">
-        UPDATE `user`
-        SET status = #{status}
-        WHERE id = #{id}
-    </update>
 </mapper>

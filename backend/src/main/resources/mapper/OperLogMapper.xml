@@ -23,7 +23,7 @@
         VALUES (#{userId}, #{userName}, #{role}, #{operType}, #{operDesc}, #{ipAddress})
     </insert>
 
-    <sql id="Filtered_Log_Query">
+    <select id="filter" resultMap="OperLogResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM `oper_log`
         WHERE 1 = 1
@@ -33,15 +33,6 @@
         <if test="operType != null and operType != ''">
           AND oper_type = #{operType}
         </if>
-    </sql>
-
-    <select id="selectList" resultMap="OperLogResultMap">
-        <include refid="Filtered_Log_Query"/>
-        ORDER BY oper_time DESC, id DESC
-    </select>
-
-    <select id="filter" resultMap="OperLogResultMap">
-        <include refid="Filtered_Log_Query"/>
         <if test="startTime != null">AND oper_time &gt;= #{startTime}</if>
         <if test="endTime != null">AND oper_time &lt;= #{endTime}</if>
         ORDER BY oper_time DESC, id DESC

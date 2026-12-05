@@ -14,4 +14,20 @@ public interface CreditService {
      * 按指定分值变动用户诚信积分并记录流水（用于申诉回补等场景）。
      */
     void changeScore(Integer userId, int delta, String reasonType, Integer refId, String remark);
+
+    /**
+     * 诚信积分 4 档等级映射的唯一出处。
+     */
+    static String resolveLevel(int score) {
+        if (score >= 95) {
+            return "信用极佳";
+        }
+        if (score >= 80) {
+            return "信用良好";
+        }
+        if (score >= 60) {
+            return "信用正常";
+        }
+        return "信用受限";
+    }
 }

@@ -58,7 +58,6 @@ public class SkillController {
                                               @Valid @RequestBody SkillInviteDTO dto,
                                               HttpSession session) {
         LoginUser current = (LoginUser) session.getAttribute(LoginUser.SESSION_KEY);
-        dto.setId(id);
         return Result.ok(skillService.invite(id, dto, current));
     }
 }

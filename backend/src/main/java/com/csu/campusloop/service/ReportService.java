@@ -1,6 +1,7 @@
 package com.csu.campusloop.service;
 
 import com.csu.campusloop.aspect.OperLog;
+import com.csu.campusloop.aspect.OperLogAspect;
 import com.csu.campusloop.config.*;
 import com.csu.campusloop.dto.*;
 import com.csu.campusloop.entity.*;
@@ -11,7 +12,6 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import java.util.*;
 import java.util.regex.Pattern;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,18 +26,16 @@ public class ReportService {
     private final UserMapper users;
     private final ItemService items;
     private final CreditService credits;
-    private final ApplicationEventPublisher events;
-    private final AdminAuditTrail trail;
+    private final NotifyService notifications;
 
     public ReportService(ReportMapper reports, AdminAuditMapper audit, UserMapper users, ItemService items,
-                         CreditService credits, ApplicationEventPublisher events, AdminAuditTrail trail) {
+                         CreditService credits, NotifyService notifications) {
         this.reports = reports;
         this.audit = audit;
         this.users = users;
         this.items = items;
         this.credits = credits;
-        this.events = events;
-        this.trail = trail;
+        this.notifications = notifications;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -90,9 +88,9 @@ public class ReportService {
         } else {
             penalize(report, action, admin);
         }
-        trail.record(admin, "REPORT_HANDLE_RESULT", "reportId=" + id + " status=" + status + " action=" + action);
+        OperLogAspect.appendDetail("reportId=" + id + " status=" + status + " action=" + action);
         String result = "工单 #" + id + "：" + action + (remark == null ? "" : "，" + remark);
-        events.publishEvent(new AuditNotice(report.getReporterId(), "工单处理结果", result));
+        notifications.sendAfterCommit(report.getReporterId(), "工单处理结果", result, "audit");
         return Map.of("reportId", id, "handleStatus", status);
     }
 
@@ -146,7 +144,7 @@ public class ReportService {
             if (counterparty == null) {
                 throw new BizException(ErrorCode.INVALID_STATE, "无法从原单核实违约方");
             }
-            credits.changeScore(counterparty, -10, "no_show", log.getRefId(), remark);
+            credits.changeScoreByRule(counterparty, "no_show", log.getRefId(), remark);
         }
         credits.changeScore(log.getUserId(), -log.getChangeValue(), "appeal_refund", ref, remark);
     }

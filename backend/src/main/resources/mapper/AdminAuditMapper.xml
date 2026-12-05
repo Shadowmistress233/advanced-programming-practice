@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.AdminAuditMapper">
+    <select id="pending" resultMap="com.csu.campusloop.mapper.ItemMapper.ItemResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.ItemMapper.Base_Column_List"/> FROM item WHERE status = 0 AND is_deleted = 0
+        <if test="campus != null and campus != ''">AND campus = #{campus}</if>
+        <if test="categoryId != null">AND category_id = #{categoryId}</if>
+        ORDER BY create_time, id
+    </select>
+    <select id="lockItem" resultMap="com.csu.campusloop.mapper.ItemMapper.ItemResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.ItemMapper.Base_Column_List"/> FROM item WHERE id = #{id} AND is_deleted = 0 FOR UPDATE
+    </select>
+    <select id="lockReport" resultMap="com.csu.campusloop.mapper.ReportMapper.ReportResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.ReportMapper.Base_Column_List"/> FROM report WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="reports" resultMap="com.csu.campusloop.mapper.ReportMapper.ReportResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.ReportMapper.Base_Column_List"/> FROM report
+        <where>
+            <if test="status != null">AND handle_status = #{status}</if>
+            <if test="type != null and type != ''">AND report_type = #{type}</if>
+        </where>
+        ORDER BY create_time DESC, id DESC
+    </select>
+    <update id="closeReport">
+        UPDATE report SET handle_status = #{status}, handle_user = #{admin}, handle_time = NOW()
+        WHERE id = #{id} AND handle_status = 0
+    </update>
+    <update id="disableAccount">
+        UPDATE user SET status = 0 WHERE id = #{id} AND status = 1
+    </update>
+    <select id="lockCredit" resultMap="com.csu.campusloop.mapper.CreditLogMapper.CreditLogResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.CreditLogMapper.Base_Column_List"/> FROM credit_log WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="existingRefund" resultType="int">
+        SELECT id FROM credit_log
+        WHERE user_id = #{userId} AND reason_type = 'appeal_refund' AND ref_id = #{id} LIMIT 1
+    </select>
+    <select id="timeoutCounterparty" resultType="int">
+        SELECT to_user_id FROM exchange_order WHERE id = #{id} AND from_user_id = #{payer}
+        AND to_user_id != #{payer} AND order_status = 5 FOR UPDATE
+    </select>
+    <!-- 明确的限发决定独立留痕，不改变信用分或账号的登录能力。 -->
+    <insert id="restrictPublishing">
+        INSERT INTO oper_log(user_id,user_name,role,oper_type,oper_desc)
+        VALUES(#{actor},#{name},'admin','REPORT_PUBLISH_LIMIT',CONCAT('userId=',#{target}))
+    </insert>
+    <select id="publishingRestriction" resultType="int">
+        SELECT id FROM oper_log WHERE oper_type = 'REPORT_PUBLISH_LIMIT'
+        AND oper_desc = CONCAT('userId=',#{target}) LIMIT 1
+    </select>
+    <select id="lockCategory" resultMap="com.csu.campusloop.mapper.CategoryMapper.CategoryResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.CategoryMapper.Base_Column_List"/> FROM category WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="categories" resultMap="com.csu.campusloop.mapper.CategoryMapper.CategoryResultMap">
+        SELECT <include refid="com.csu.campusloop.mapper.CategoryMapper.Base_Column_List"/> FROM category ORDER BY parent_id, sort_no, id
+    </select>
+    <delete id="deleteCategory">
+        DELETE c FROM category c
+        LEFT JOIN category child ON child.parent_id = c.id
+        LEFT JOIN item i ON i.category_id = c.id
+        WHERE c.id = #{id} AND child.id IS NULL AND i.id IS NULL
+    </delete>
+</mapper>

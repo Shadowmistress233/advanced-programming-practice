@@ -17,6 +17,8 @@ public interface NotifyMapper {
 
     int countUnread(@Param("userId") Integer userId);
 
+    Integer findOwnedId(@Param("id") Integer id, @Param("userId") Integer userId);
+
     int markReadById(@Param("id") Integer id, @Param("userId") Integer userId);
 
     int markAllRead(@Param("userId") Integer userId);

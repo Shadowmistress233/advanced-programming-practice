@@ -1,14 +1,18 @@
 package com.csu.campusloop.controller;
 
+import com.csu.campusloop.config.BizException;
+import com.csu.campusloop.config.ErrorCode;
 import com.csu.campusloop.dto.PageQuery;
 import com.csu.campusloop.entity.Notify;
 import com.csu.campusloop.service.NotifyService;
 import com.csu.campusloop.util.PermissionUtil;
 import com.csu.campusloop.vo.LoginUser;
+import com.csu.campusloop.vo.NotifyVO;
 import com.csu.campusloop.vo.PageResult;
 import com.csu.campusloop.vo.Result;
 import jakarta.servlet.http.HttpSession;
-import java.util.Collections;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,15 +35,18 @@ public class MessageController {
     }
 
     @GetMapping
-    public Result<PageResult<Notify>> list(@RequestParam(required = false) String notifyType,
+    public Result<PageResult<NotifyVO>> list(@RequestParam(required = false) String notifyType,
                                            @RequestParam(required = false) Integer isRead,
                                            PageQuery pageQuery,
                                            HttpSession session) {
         LoginUser current = (LoginUser) session.getAttribute(LoginUser.SESSION_KEY);
         PermissionUtil.checkLoggedIn(current);
-        return Result.ok(notifyService.pageMine(
+        PageResult<Notify> messages = notifyService.pageMine(
                 current.getUserId(), notifyType, isRead,
-                pageQuery.getNormalizedPage(), pageQuery.getNormalizedPageSize()));
+                pageQuery.getNormalizedPage(), pageQuery.getNormalizedPageSize());
+        return Result.ok(new PageResult<>(messages.getTotal(),
+                messages.getList().stream().map(NotifyVO::new).toList(),
+                messages.getPages(), messages.getPageNum(), messages.getPageSize()));
     }
 
     @GetMapping("/unread-count")
@@ -47,27 +54,22 @@ public class MessageController {
         LoginUser current = (LoginUser) session.getAttribute(LoginUser.SESSION_KEY);
         PermissionUtil.checkLoggedIn(current);
         int count = notifyService.countUnread(current.getUserId());
-        return Result.ok(Collections.singletonMap("unreadCount", count));
+        return Result.ok(Map.of("unreadCount", count));
     }
 
     @PostMapping("/read")
-    public Result<Map<String, Integer>> markRead(@RequestBody(required = false) Map<String, Object> body,
+    public Result<Map<String, Integer>> markRead(@RequestBody ObjectNode body,
                                                  HttpSession session) {
         LoginUser current = (LoginUser) session.getAttribute(LoginUser.SESSION_KEY);
         PermissionUtil.checkLoggedIn(current);
-        Integer notifyId = null;
-        boolean all = false;
-        if (body != null) {
-            Object allObj = body.get("all");
-            if (allObj instanceof Boolean) {
-                all = (Boolean) allObj;
-            }
-            Object idObj = body.get("notifyId");
-            if (idObj instanceof Number) {
-                notifyId = ((Number) idObj).intValue();
-            }
+        JsonNode all = body.get("all");
+        JsonNode id = body.get("notifyId");
+        if ((all != null && !all.isBoolean())
+                || (id != null && (!id.isIntegralNumber() || !id.canConvertToInt()))) {
+            throw new BizException(ErrorCode.PARAM_ERROR);
         }
-        int unread = notifyService.markRead(current.getUserId(), notifyId, all);
-        return Result.ok(Collections.singletonMap("unreadCount", unread));
+        int unread = notifyService.markRead(current.getUserId(), id == null ? null : id.intValue(),
+                all != null && all.booleanValue());
+        return Result.ok(Map.of("unreadCount", unread));
     }
 }

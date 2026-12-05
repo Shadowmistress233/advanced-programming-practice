@@ -1,5 +1,7 @@
 package com.csu.campusloop.service.impl;
 
+import com.csu.campusloop.config.BizException;
+import com.csu.campusloop.config.ErrorCode;
 import com.csu.campusloop.entity.Notify;
 import com.csu.campusloop.mapper.NotifyMapper;
 import com.csu.campusloop.service.NotifyService;
@@ -7,9 +9,11 @@ import com.csu.campusloop.vo.PageResult;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -19,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotifyServiceImpl implements NotifyService {
 
     private static final Logger log = LoggerFactory.getLogger(NotifyServiceImpl.class);
+    private static final Set<String> TYPES = Set.of("order", "audit", "credit", "system");
 
     private final NotifyMapper notifyMapper;
 
@@ -51,17 +56,27 @@ public class NotifyServiceImpl implements NotifyService {
 
     @Override
     public PageResult<Notify> pageMine(Integer userId, String notifyType, Integer isRead, int page, int pageSize) {
+        if ((notifyType != null && !notifyType.isEmpty() && !TYPES.contains(notifyType))
+                || (isRead != null && isRead != 0 && isRead != 1)) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "消息类型或阅读状态无效");
+        }
         PageHelper.startPage(page, pageSize);
         List<Notify> list = notifyMapper.selectByUser(userId, notifyType, isRead);
         return PageResult.from(new PageInfo<>(list), list);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public int markRead(Integer userId, Integer notifyId, boolean all) {
+        if (all ? notifyId != null : notifyId == null || notifyId < 1) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "请选择单条消息或全部标为已读");
+        }
         if (all) {
             notifyMapper.markAllRead(userId);
-        } else if (notifyId != null) {
+        } else {
+            if (notifyMapper.findOwnedId(notifyId, userId) == null) {
+                throw new BizException(ErrorCode.FORBIDDEN);
+            }
             notifyMapper.markReadById(notifyId, userId);
         }
         return notifyMapper.countUnread(userId);

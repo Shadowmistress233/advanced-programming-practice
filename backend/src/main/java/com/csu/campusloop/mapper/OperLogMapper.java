@@ -1,6 +1,7 @@
 package com.csu.campusloop.mapper;
 
 import com.csu.campusloop.entity.OperLog;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Param;
 
@@ -13,4 +14,7 @@ public interface OperLogMapper {
 
     List<OperLog> selectList(@Param("userName") String userName,
                              @Param("operType") String operType);
+
+    List<OperLog> filter(@Param("userName") String userName, @Param("operType") String operType,
+                         @Param("startTime") LocalDateTime startTime, @Param("endTime") LocalDateTime endTime);
 }

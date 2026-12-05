@@ -1,0 +1,77 @@
+# ==============================================================================
+# 11 组校园闲置互助流转平台 - 一键本地开发环境（Docker Compose）
+# 说明：
+#   1. 与 Windows 本机直装方案（01-05）100% 兼容：默认映射 3306 / 6379 / 8080 端口。
+#   2. 使用方法（在 backend/ 目录下）：
+#        mvn clean package
+#        docker compose up -d
+#      浏览器访问：http://localhost:8080/campus-loop/login
+# ==============================================================================
+
+services:
+  mysql:
+    image: mysql:5.7
+    platform: linux/amd64
+    container_name: campus-loop-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: campus_loop
+      MYSQL_USER: campus_loop
+      MYSQL_PASSWORD: ${DB_PASSWORD:-campus_loop_dev}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./sql/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-root123456}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:5.0-alpine
+    container_name: campus-loop-redis
+    command: redis-server --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  tomcat:
+    image: tomcat:10.1-jdk17-temurin
+    container_name: campus-loop-tomcat
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Shanghai
+      CATALINA_OPTS: "-Duser.timezone=Asia/Shanghai -DLOG_HOME=/data/campus-loop/logs"
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_PASSWORD: ${DB_PASSWORD:-campus_loop_dev}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      FILE_UPLOAD_ROOT: /data/campus-loop/upload/
+      FILE_CERTIFICATE_ROOT: /data/campus-loop/certificate/
+      FILE_DICT_OVERRIDE: /data/campus-loop/config/dict-override.properties
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./target/campus-loop.war:/usr/local/tomcat/webapps/campus-loop.war:ro
+      - campus_loop_data:/data/campus-loop
+
+volumes:
+  mysql_data:
+  campus_loop_data:

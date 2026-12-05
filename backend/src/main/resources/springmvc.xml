@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SpringMVC 6.2.11 子容器配置：负责 Controller、JSON 转换、静态资源映射与视图解析 -->
+<!-- SpringMVC 6.2.11 子容器配置：负责 Controller、JSON 转换、拦截器、静态资源映射与视图解析 -->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:context="http://www.springframework.org/schema/context"
        xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xmlns:aop="http://www.springframework.org/schema/aop"
        xsi:schemaLocation="
            http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
            http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd
-           http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+           http://www.springframework.org/schema/mvc https://www.springframework.org/schema/mvc/spring-mvc.xsd
+           http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd">
 
     <!-- 读取外部上传目录占位符（与根容器独立，供静态资源映射使用） -->
     <context:property-placeholder
@@ -15,7 +17,7 @@
             file-encoding="UTF-8"
             ignore-unresolvable="true"/>
 
-    <!-- 仅扫描 Web 层控制器与全局异常处理器 -->
+    <!-- 仅扫描 Web 层控制器、拦截器与全局异常处理器 -->
     <context:component-scan base-package="com.csu.campusloop" use-default-filters="false">
         <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
         <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.RestController"/>
@@ -23,8 +25,31 @@
         <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.RestControllerAdvice"/>
     </context:component-scan>
 
-    <!-- 开启 SpringMVC 注解驱动（自动注册 Jackson JSON 消息转换器与 Bean Validation） -->
-    <mvc:annotation-driven/>
+    <!-- 开启子容器 AspectJ 代理，使 Controller 上的 @OperLog 切面生效 -->
+    <aop:aspectj-autoproxy proxy-target-class="true"/>
+
+    <!-- 统一 Jackson ObjectMapper（支持 LocalDateTime / LocalDate 格式化） -->
+    <bean id="objectMapper" class="com.csu.campusloop.config.CampusLoopObjectMapper"/>
+
+    <!-- 开启 SpringMVC 注解驱动，并绑定自定义 Jackson 消息转换器 -->
+    <mvc:annotation-driven>
+        <mvc:message-converters register-defaults="true">
+            <bean class="org.springframework.http.converter.json.MappingJackson2HttpMessageConverter">
+                <property name="objectMapper" ref="objectMapper"/>
+            </bean>
+        </mvc:message-converters>
+    </mvc:annotation-driven>
+
+    <!-- 登录态与账号实时停用拦截器（白名单逻辑由 AuthInterceptor 内部按 HTTP 方法+正则精确判定） -->
+    <mvc:interceptors>
+        <mvc:interceptor>
+            <mvc:mapping path="/**"/>
+            <bean class="com.csu.campusloop.interceptor.AuthInterceptor">
+                <constructor-arg ref="authServiceImpl"/>
+                <constructor-arg ref="objectMapper"/>
+            </bean>
+        </mvc:interceptor>
+    </mvc:interceptors>
 
     <!-- 静态资源映射：仅映射公开的物品实拍图目录 /upload/** 与前端静态资源 /static/** -->
     <!-- 安全红线：严禁在此映射 /certificate/**，电子捐赠凭证 PDF 只能通过鉴权接口流式下载 -->

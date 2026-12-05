@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.UserMapper">
+
+    <resultMap id="UserResultMap" type="com.csu.campusloop.entity.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="role" property="role"/>
+        <result column="student_no" property="studentNo"/>
+        <result column="college" property="college"/>
+        <result column="campus" property="campus"/>
+        <result column="credit_score" property="creditScore"/>
+        <result column="auth_status" property="authStatus"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="UserAuthStateResultMap" type="com.csu.campusloop.vo.UserAuthStateVO">
+        <id column="id" property="id"/>
+        <result column="status" property="status"/>
+        <result column="auth_status" property="authStatus"/>
+        <result column="role" property="role"/>
+        <result column="credit_score" property="creditScore"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, username, password, real_name, role, student_no, college, campus,
+        credit_score, auth_status, status, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="UserResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="UserResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectByUsername" resultMap="UserResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `user`
+        WHERE username = #{username}
+    </select>
+
+    <select id="selectAuthStateById" resultMap="UserAuthStateResultMap">
+        SELECT id, status, auth_status, role, credit_score
+        FROM `user`
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (
+            username, password, real_name, role, student_no,
+            college, campus, credit_score, auth_status, status
+        ) VALUES (
+            #{username}, #{password}, #{realName}, #{role}, #{studentNo},
+            #{college}, #{campus}, #{creditScore}, #{authStatus}, #{status}
+        )
+    </insert>
+
+    <update id="updateCreditScoreDelta">
+        UPDATE `user`
+        SET credit_score = GREATEST(0, credit_score + #{delta})
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE `user`
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+</mapper>

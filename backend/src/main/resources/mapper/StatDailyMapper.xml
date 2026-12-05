@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.StatDailyMapper">
+
+    <resultMap id="StatDailyResultMap" type="com.csu.campusloop.entity.StatDaily">
+        <id column="id" property="id"/>
+        <result column="stat_date" property="statDate"/>
+        <result column="campus" property="campus"/>
+        <result column="publish_count" property="publishCount"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="order_count" property="orderCount"/>
+        <result column="finish_count" property="finishCount"/>
+        <result column="exchange_count" property="exchangeCount"/>
+        <result column="consign_count" property="consignCount"/>
+        <result column="donation_count" property="donationCount"/>
+        <result column="default_count" property="defaultCount"/>
+        <result column="active_user_count" property="activeUserCount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, stat_date, campus, publish_count, view_count, order_count, finish_count,
+        exchange_count, consign_count, donation_count, default_count, active_user_count,
+        create_time, update_time
+    </sql>
+
+    <select id="selectByDateAndCampus" resultMap="StatDailyResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `stat_daily`
+        WHERE stat_date = #{statDate}
+          AND campus = #{campus}
+    </select>
+
+    <insert id="upsert" parameterType="com.csu.campusloop.entity.StatDaily">
+        INSERT INTO `stat_daily` (
+            stat_date, campus, publish_count, view_count, order_count, finish_count,
+            exchange_count, consign_count, donation_count, default_count, active_user_count
+        ) VALUES (
+            #{statDate}, #{campus}, #{publishCount}, #{viewCount}, #{orderCount}, #{finishCount},
+            #{exchangeCount}, #{consignCount}, #{donationCount}, #{defaultCount}, #{activeUserCount}
+        )
+        ON DUPLICATE KEY UPDATE
+            publish_count = VALUES(publish_count),
+            view_count = VALUES(view_count),
+            order_count = VALUES(order_count),
+            finish_count = VALUES(finish_count),
+            exchange_count = VALUES(exchange_count),
+            consign_count = VALUES(consign_count),
+            donation_count = VALUES(donation_count),
+            default_count = VALUES(default_count),
+            active_user_count = VALUES(active_user_count)
+    </insert>
+</mapper>

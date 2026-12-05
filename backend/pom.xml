@@ -215,6 +215,8 @@
                 <configuration>
                     <release>17</release>
                     <encoding>UTF-8</encoding>
+                    <!-- Spring 6.1+ 反射参数名解析必需，避免 @RequestParam / @PathVariable 报错 -->
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
             <!-- 锁定 WAR 打包插件版本 -->

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.CategoryMapper">
+
+    <resultMap id="CategoryResultMap" type="com.csu.campusloop.entity.Category">
+        <id column="id" property="id"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="is_show" property="isShow"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, category_name, parent_id, sort_no, is_show
+    </sql>
+
+    <select id="selectById" resultMap="CategoryResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `category`
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAllVisible" resultMap="CategoryResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `category`
+        WHERE is_show = 1
+        ORDER BY parent_id ASC, sort_no ASC, id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.Category" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `category` (category_name, parent_id, sort_no, is_show)
+        VALUES (#{categoryName}, #{parentId}, #{sortNo}, #{isShow})
+    </insert>
+
+    <update id="updateById" parameterType="com.csu.campusloop.entity.Category">
+        UPDATE `category`
+        SET category_name = #{categoryName},
+            parent_id = #{parentId},
+            sort_no = #{sortNo},
+            is_show = #{isShow}
+        WHERE id = #{id}
+    </update>
+</mapper>

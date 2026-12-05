@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.ExchangeOrderMapper">
+
+    <resultMap id="ExchangeOrderResultMap" type="com.csu.campusloop.entity.ExchangeOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="item_id" property="itemId"/>
+        <result column="from_user_id" property="fromUserId"/>
+        <result column="to_user_id" property="toUserId"/>
+        <result column="trade_mode" property="tradeMode"/>
+        <result column="offer_item_id" property="offerItemId"/>
+        <result column="order_status" property="orderStatus"/>
+        <result column="confirm_time" property="confirmTime"/>
+        <result column="appoint_time" property="appointTime"/>
+        <result column="appoint_place" property="appointPlace"/>
+        <result column="verify_code" property="verifyCode"/>
+        <result column="finish_time" property="finishTime"/>
+        <result column="close_reason" property="closeReason"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, order_no, item_id, from_user_id, to_user_id, trade_mode, offer_item_id,
+        order_status, confirm_time, appoint_time, appoint_place, verify_code,
+        finish_time, close_reason, create_time
+    </sql>
+
+    <select id="selectById" resultMap="ExchangeOrderResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `exchange_order`
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByOrderNo" resultMap="ExchangeOrderResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `exchange_order`
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.ExchangeOrder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `exchange_order` (
+            order_no, item_id, from_user_id, to_user_id, trade_mode, offer_item_id,
+            order_status, confirm_time, appoint_time, appoint_place, verify_code, finish_time, close_reason
+        ) VALUES (
+            #{orderNo}, #{itemId}, #{fromUserId}, #{toUserId}, #{tradeMode}, #{offerItemId},
+            #{orderStatus}, #{confirmTime}, #{appointTime}, #{appointPlace}, #{verifyCode}, #{finishTime}, #{closeReason}
+        )
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE `exchange_order`
+        SET order_status = #{targetStatus}
+        WHERE id = #{id}
+          AND order_status = #{expectStatus}
+    </update>
+</mapper>

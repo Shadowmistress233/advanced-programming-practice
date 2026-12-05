@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.OperLogMapper">
+
+    <resultMap id="OperLogResultMap" type="com.csu.campusloop.entity.OperLog">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="user_name" property="userName"/>
+        <result column="role" property="role"/>
+        <result column="oper_type" property="operType"/>
+        <result column="oper_desc" property="operDesc"/>
+        <result column="oper_time" property="operTime"/>
+        <result column="ip_address" property="ipAddress"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, user_name, role, oper_type, oper_desc, oper_time, ip_address
+    </sql>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.OperLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `oper_log` (user_id, user_name, role, oper_type, oper_desc, ip_address)
+        VALUES (#{userId}, #{userName}, #{role}, #{operType}, #{operDesc}, #{ipAddress})
+    </insert>
+
+    <select id="selectList" resultMap="OperLogResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `oper_log`
+        WHERE 1 = 1
+        <if test="userName != null and userName != ''">
+          AND user_name = #{userName}
+        </if>
+        <if test="operType != null and operType != ''">
+          AND oper_type = #{operType}
+        </if>
+        ORDER BY oper_time DESC, id DESC
+    </select>
+</mapper>

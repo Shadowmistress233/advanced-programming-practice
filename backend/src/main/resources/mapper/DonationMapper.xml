@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.DonationMapper">
+
+    <resultMap id="DonationResultMap" type="com.csu.campusloop.entity.Donation">
+        <id column="id" property="id"/>
+        <result column="item_id" property="itemId"/>
+        <result column="donor_id" property="donorId"/>
+        <result column="club_id" property="clubId"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_user" property="auditUser"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="certificate_no" property="certificateNo"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, item_id, donor_id, club_id, audit_status, audit_user,
+        audit_time, audit_remark, certificate_no, create_time
+    </sql>
+
+    <select id="selectById" resultMap="DonationResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `donation`
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByCertificateNo" resultMap="DonationResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `donation`
+        WHERE certificate_no = #{certificateNo}
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.Donation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `donation` (
+            item_id, donor_id, club_id, audit_status, audit_user,
+            audit_time, audit_remark, certificate_no
+        ) VALUES (
+            #{itemId}, #{donorId}, #{clubId}, #{auditStatus}, #{auditUser},
+            #{auditTime}, #{auditRemark}, #{certificateNo}
+        )
+    </insert>
+</mapper>

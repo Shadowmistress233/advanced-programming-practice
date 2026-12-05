@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.ItemMapper">
+
+    <resultMap id="ItemResultMap" type="com.csu.campusloop.entity.Item">
+        <id column="id" property="id"/>
+        <result column="owner_id" property="ownerId"/>
+        <result column="title" property="title"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="condition_level" property="conditionLevel"/>
+        <result column="trade_mode" property="tradeMode"/>
+        <result column="expect_item" property="expectItem"/>
+        <result column="price" property="price"/>
+        <result column="campus" property="campus"/>
+        <result column="trade_place" property="tradePlace"/>
+        <result column="description" property="description"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="status" property="status"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, owner_id, title, category_id, condition_level, trade_mode, expect_item,
+        price, campus, trade_place, description, cover_url, status, view_count,
+        is_deleted, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="ItemResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `item`
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.Item" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `item` (
+            owner_id, title, category_id, condition_level, trade_mode, expect_item,
+            price, campus, trade_place, description, cover_url, status, view_count, is_deleted
+        ) VALUES (
+            #{ownerId}, #{title}, #{categoryId}, #{conditionLevel}, #{tradeMode}, #{expectItem},
+            #{price}, #{campus}, #{tradePlace}, #{description}, #{coverUrl}, #{status}, #{viewCount}, #{isDeleted}
+        )
+    </insert>
+
+    <update id="updateEditableByOwner" parameterType="com.csu.campusloop.entity.Item">
+        UPDATE `item`
+        SET title = #{title},
+            category_id = #{categoryId},
+            condition_level = #{conditionLevel},
+            trade_mode = #{tradeMode},
+            expect_item = #{expectItem},
+            price = #{price},
+            campus = #{campus},
+            trade_place = #{tradePlace},
+            description = #{description},
+            cover_url = #{coverUrl},
+            status = 0
+        WHERE id = #{id}
+          AND owner_id = #{ownerId}
+          AND status IN (0, 1, 4)
+          AND is_deleted = 0
+    </update>
+
+    <select id="countActiveByOwner" resultType="int">
+        SELECT COUNT(1)
+        FROM `item`
+        WHERE owner_id = #{ownerId}
+          AND status IN (0, 1)
+          AND is_deleted = 0
+    </select>
+
+    <select id="selectAvgConsignPrice" resultType="java.math.BigDecimal">
+        SELECT AVG(price)
+        FROM `item`
+        WHERE category_id = #{categoryId}
+          AND trade_mode = 'consign'
+          AND status IN (1, 2, 3)
+          AND is_deleted = 0
+          AND price &gt; 0
+    </select>
+
+    <update id="changeStatus">
+        UPDATE `item`
+        SET status = #{targetStatus}
+        WHERE id = #{id}
+          AND status = #{expectStatus}
+          AND is_deleted = 0
+    </update>
+
+    <update id="offShelfByOwner">
+        UPDATE `item`
+        SET status = 4
+        WHERE id = #{id}
+          AND owner_id = #{ownerId}
+          AND status IN (0, 1)
+          AND is_deleted = 0
+    </update>
+
+    <update id="logicalDeleteByOwner">
+        UPDATE `item`
+        SET is_deleted = 1
+        WHERE id = #{id}
+          AND owner_id = #{ownerId}
+          AND status IN (0, 1, 4)
+          AND is_deleted = 0
+    </update>
+
+    <update id="incrementViewCount">
+        UPDATE `item`
+        SET view_count = view_count + 1
+        WHERE id = #{id}
+          AND status = 1
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectMine" resultMap="ItemResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `item`
+        WHERE owner_id = #{ownerId}
+          AND is_deleted = 0
+        <if test="status != null">
+          AND status = #{status}
+        </if>
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <select id="selectOnSaleList" resultMap="ItemResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `item`
+        WHERE status = 1
+          AND is_deleted = 0
+        <if test="categoryId != null">
+          AND category_id = #{categoryId}
+        </if>
+        <if test="campus != null and campus != ''">
+          AND campus = #{campus}
+        </if>
+        <if test="tradeMode != null and tradeMode != ''">
+          AND trade_mode = #{tradeMode}
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND (title LIKE CONCAT('%', #{keyword}, '%') OR description LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY create_time DESC, id DESC
+    </select>
+</mapper>

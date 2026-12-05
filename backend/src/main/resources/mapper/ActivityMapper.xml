@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.ActivityMapper">
+
+    <resultMap id="ActivityResultMap" type="com.csu.campusloop.entity.Activity">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="theme_tag" property="themeTag"/>
+        <result column="campus" property="campus"/>
+        <result column="location" property="location"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="quota" property="quota"/>
+        <result column="remain_quota" property="remainQuota"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="creator_id" property="creatorId"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, title, theme_tag, campus, location, start_time, end_time,
+        quota, remain_quota, description, status, creator_id, is_deleted,
+        create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="ActivityResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM `activity`
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <insert id="insert" parameterType="com.csu.campusloop.entity.Activity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `activity` (
+            title, theme_tag, campus, location, start_time, end_time,
+            quota, remain_quota, description, status, creator_id, is_deleted
+        ) VALUES (
+            #{title}, #{themeTag}, #{campus}, #{location}, #{startTime}, #{endTime},
+            #{quota}, #{remainQuota}, #{description}, #{status}, #{creatorId}, #{isDeleted}
+        )
+    </insert>
+
+    <update id="decrementRemainQuota">
+        UPDATE `activity`
+        SET remain_quota = remain_quota - 1
+        WHERE id = #{id}
+          AND status = 1
+          AND is_deleted = 0
+          AND remain_quota &gt; 0
+    </update>
+</mapper>

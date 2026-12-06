@@ -5,8 +5,10 @@ import com.csu.campusloop.service.ItemSearchService;
 import com.csu.campusloop.vo.CategoryTreeVO;
 import com.csu.campusloop.vo.ItemSearchResultVO;
 import java.util.List;
+import org.springframework.stereotype.Service;
 
-/** 完成业务逻辑后注册为 Spring 服务。 */
+/** 物品检索与分类查询的占位实现。 */
+@Service
 public class ItemSearchServiceImpl implements ItemSearchService {
 
     @Override

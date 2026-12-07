@@ -54,7 +54,6 @@ const appealBadge = (s) => {
   <main class="wrap live">
     <header class="page-title">
       <h1>信用档案</h1>
-      <small>初始分 100 · 发布 +2 / 成交 +5 / 好评 +3 / 捐赠 +5 / 爽约 -10 / 举报核实 -15</small>
     </header>
 
     <section v-if="summary.data.value" class="two overview-grid">

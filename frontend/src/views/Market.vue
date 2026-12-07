@@ -90,7 +90,6 @@ const actTone = (s) => (['ink', 'mint', 'sky', 'rose'][s] || '')
   <main class="wrap live">
     <header class="page-title">
       <h1>校园主题集市</h1>
-      <small>MySQL 事务唯一真源防超卖 · 校内广场现场换物与公益专区</small>
     </header>
 
     <div v-if="!id" class="toolbar">
@@ -116,10 +115,11 @@ const actTone = (s) => (['ink', 'mint', 'sky', 'rose'][s] || '')
     <LoadState :state="state" v-slot="{ data }">
       <template v-if="id">
         <header class="station">
-          <div>
+          <div class="activity-copy">
             <small>{{ data.campus }} · {{ data.location }} · 主办 {{ data.organizer || '校园社团' }}</small>
             <h1>{{ data.title }}</h1>
             <p>{{ data.startTime }} — {{ data.endTime }}</p>
+            <p v-if="data.description" class="activity-description">{{ data.description }}</p>
           </div>
           <div class="stack tight" style="align-items: flex-end">
             <h2>剩余 {{ joined?.remainQuota ?? data.remainQuota }} / {{ data.quota }} 名</h2>
@@ -137,7 +137,6 @@ const actTone = (s) => (['ink', 'mint', 'sky', 'rose'][s] || '')
             <p v-if="joined" class="tag gold">报名凭证号 {{ joined.joinNo }}</p>
           </div>
         </header>
-        <p class="panel">{{ data.description }}</p>
         <h2>活动专区物品</h2>
         <div class="listing-grid">
           <ItemCard v-for="item in data.items || data.itemList" :key="item.id ?? item.itemId" :item="item" />
@@ -252,6 +251,18 @@ const actTone = (s) => (['ink', 'mint', 'sky', 'rose'][s] || '')
 </template>
 
 <style scoped>
+.activity-copy {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.activity-description {
+  max-width: 60ch;
+  margin-top: 10px;
+  color: #eef1fc;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 .market-featured {
   background: #303e82;
   color: #ffffff;

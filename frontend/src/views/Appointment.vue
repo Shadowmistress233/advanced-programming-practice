@@ -61,7 +61,6 @@ function save() {
   <main class="wrap live">
     <header class="page-title">
       <h1>预约面交</h1>
-      <small>选择 09:00–21:00 半小时时段与校内固定安全自提点，不做跨天盲约</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <form v-if="data.orderStatus === 1" class="split-desk" @submit.prevent="save">

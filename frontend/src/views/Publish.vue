@@ -97,7 +97,6 @@ function save() {
   <main class="wrap live">
     <header class="page-title">
       <h1>{{ id ? '编辑闲置' : '发布闲置' }}</h1>
-      <small>支持以物易物与低价寄售双模式，提交后进入管理员合规审核</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <form class="split-desk" @submit.prevent="save">

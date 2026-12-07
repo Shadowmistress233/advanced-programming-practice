@@ -38,7 +38,6 @@ const typeLabel = { order: ['流转', 'mint'], audit: ['审核', 'sky'], credit:
   <main class="wrap live">
     <header class="page-title">
       <h1>通知收件箱</h1>
-      <small>流转、审核、积分与系统公告按类聚合，顶部红点每 30 秒同步</small>
     </header>
     <div class="spread" style="flex-wrap: wrap">
       <div class="seg-tabs" role="tablist" aria-label="通知类型筛选">

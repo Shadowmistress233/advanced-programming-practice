@@ -46,7 +46,6 @@ function save() {
   <main class="wrap live">
     <header class="page-title">
       <h1>技能交换</h1>
-      <small>校内同学技能互补互助 · 每位同学同方向最多保留 3 条有效技能</small>
     </header>
     <div class="toolbar">
       <div class="seg-tabs" role="tablist" aria-label="技能方向筛选">

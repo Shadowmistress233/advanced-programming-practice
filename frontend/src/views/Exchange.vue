@@ -47,7 +47,6 @@ function send() {
   <main class="wrap live">
     <header class="page-title">
       <h1>发起交换</h1>
-      <small>校内一对一锁单流转 · 防超卖、可追溯、超时自动释放</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <form class="split-desk" @submit.prevent="send">

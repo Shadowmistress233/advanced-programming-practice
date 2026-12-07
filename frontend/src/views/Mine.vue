@@ -32,7 +32,6 @@ const stateTone = (s) => ['gold', 'mint', 'sky', 'ink', 'rose'][s] || ''
   <main class="wrap live">
     <header class="page-title">
       <h1>我的闲置</h1>
-      <small>在售上限正常 10 件（信用 40～59 降为 3 件）；锁定态禁止编辑与删除</small>
     </header>
     <div class="spread" style="flex-wrap: wrap">
       <div class="seg-tabs" role="tablist" aria-label="物品状态筛选">

@@ -31,7 +31,6 @@ function save() {
   <main class="wrap live">
     <header class="page-title">
       <h1>捐赠申请</h1>
-      <small>一键捐赠本人闲置给校内公益社团 · 审核入库后签发防伪电子凭证并奖励 +5 信用分</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <form

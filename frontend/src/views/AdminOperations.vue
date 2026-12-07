@@ -109,9 +109,6 @@ const reportTone = (s) => (['gold', 'mint', 'rose'][s] || '')
   <main class="wrap live">
     <header class="page-title">
       <h1>{{ logs ? '操作日志' : dict ? '业务字典' : '工单处理（举报与积分申诉）' }}</h1>
-      <small v-if="logs">AOP @OperLog 异步只读审计日志，仅支持多条件筛选查询</small>
-      <small v-else-if="dict">对齐 15 表不扩表约定，分管分类树、只读成色、自提点与积分规则字典</small>
-      <small v-else>统一处置普通违规举报与积分扣分申诉工单</small>
     </header>
 
     <template v-if="dict">

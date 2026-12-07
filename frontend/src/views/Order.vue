@@ -107,8 +107,6 @@ const orderTone = (s) => (['gold', 'sky', 'violet', 'mint', 'ink', 'rose'][s] ||
   <main class="wrap live">
     <header class="page-title">
       <h1>{{ id ? '流转单详情' : '我的流转' }}</h1>
-      <small v-if="id">全流程状态追踪 · 所有者出码、发起方核销</small>
-      <small v-else>按我发起的 / 我收到的查看流转单与履约进度</small>
     </header>
 
     <div class="spread" v-if="!id" style="flex-wrap: wrap">

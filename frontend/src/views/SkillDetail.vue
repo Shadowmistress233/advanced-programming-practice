@@ -46,7 +46,6 @@ function save(status) {
   <main class="wrap live">
     <header class="page-title">
       <h1>技能详情</h1>
-      <small>站内精准匹配互补技能 · 线下面对面互换不产生订单锁定</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <div class="split-desk">

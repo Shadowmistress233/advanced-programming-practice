@@ -52,31 +52,13 @@
             <version>${spring.version}</version>
         </dependency>
 
-        <!-- ==================== 2. Servlet 与 JSP（Jakarta EE 10 / Tomcat 10.1） ==================== -->
+        <!-- ==================== 2. Servlet（Jakarta EE 10 / Tomcat 10.1） ==================== -->
         <!-- Jakarta Servlet 6.0 API（由 Tomcat 10.1 运行时提供） -->
         <dependency>
             <groupId>jakarta.servlet</groupId>
             <artifactId>jakarta.servlet-api</artifactId>
             <version>6.0.0</version>
             <scope>provided</scope>
-        </dependency>
-        <!-- Jakarta JSTL 3.0 标签库 API（排除由 Tomcat 10.1 容器提供的 jakarta.el-api） -->
-        <dependency>
-            <groupId>jakarta.servlet.jsp.jstl</groupId>
-            <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-            <version>3.0.0</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>jakarta.el</groupId>
-                    <artifactId>jakarta.el-api</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <!-- GlassFish JSTL 3.0 实现（配合 JSP 视图渲染） -->
-        <dependency>
-            <groupId>org.glassfish.web</groupId>
-            <artifactId>jakarta.servlet.jsp.jstl</artifactId>
-            <version>3.0.1</version>
         </dependency>
 
         <!-- ==================== 3. 持久层与数据库连接池 ==================== -->
@@ -230,4 +212,30 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>embed-vue</id>
+            <activation>
+                <file>
+                    <exists>${project.basedir}/../frontend/dist/index.html</exists>
+                </file>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-war-plugin</artifactId>
+                        <configuration>
+                            <webResources>
+                                <resource>
+                                    <directory>${project.basedir}/../frontend/dist</directory>
+                                </resource>
+                            </webResources>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

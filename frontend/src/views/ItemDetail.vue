@@ -139,8 +139,10 @@ const stateTagClass = (s) => (['gold', 'mint', 'sky', 'ink', 'rose'][s] || '')
               <div>
                 <dt class="fact-dt"><User :size="13" :stroke-width="1.8" />发布人</dt>
                 <dd class="publisher">
-                  <span>{{ data.sellerNickname || '暂无昵称' }}</span>
-                  <span v-if="data.sellerCreditScore != null" class="tag mint">信用分 {{ data.sellerCreditScore }}</span>
+                  <span>{{ data.ownerName || data.sellerNickname || '暂无昵称' }}</span>
+                  <span v-if="(data.ownerCreditScore ?? data.sellerCreditScore) != null" class="tag mint">
+                    信用分 {{ data.ownerCreditScore ?? data.sellerCreditScore }}
+                  </span>
                   <small v-else>信用分暂无记录</small>
                 </dd>
               </div>

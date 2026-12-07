@@ -11,8 +11,8 @@ const router = useRouter(),
 const { busy, issue, run } = useAction()
 
 const roles = [
-  { key: 'student', label: '学生', icon: GraduationCap, hint: 'student' },
-  { key: 'club', label: '公益社团', icon: HeartHandshake, hint: 'club' },
+  { key: 'student', label: '学生', icon: GraduationCap, hint: 'student01' },
+  { key: 'club', label: '公益社团', icon: HeartHandshake, hint: 'club01' },
   { key: 'admin', label: '管理员', icon: ShieldCheck, hint: 'admin' },
 ]
 
@@ -31,7 +31,7 @@ function login() {
     })
     user.value = data
     sessionStorage.setItem('campus-session', '1')
-    await router.replace({ admin: '/admin', club: '/club', student: '/home' }[data.role] || '/home')
+    await router.replace({ admin: '/admin/review', club: '/club', student: '/home' }[data.role] || '/home')
   })
 }
 </script>

@@ -2,10 +2,13 @@
 # 11 组校园闲置互助流转平台 - 一键本地开发环境（Docker Compose）
 # 说明：
 #   1. 与 Windows 本机直装方案（01-05）100% 兼容：默认映射 3306 / 6379 / 8080 端口。
-#   2. 使用方法（在 backend/ 目录下）：
-#        mvn clean package
-#        docker compose up -d
-#      浏览器访问：http://localhost:8080/campus-loop/login
+#   2. 从仓库根目录构建并启动：
+#        cd frontend && npm ci && npm run build
+#        cd ../backend && mvn clean package && docker compose up -d
+#      经指导教师同意，视图层由 JSP + Bootstrap 5 切换为 Vue 3 + Vite + ECharts，
+#      采用单 WAR 同源内嵌部署，保留全部 50 个 /api/** 接口契约与 15 张表。
+#      集成后的登录地址为 http://localhost:8080/campus-loop/#/login
+#      当前 WAR 尚未集成 Vue 产物，开发联调使用 http://localhost:5173/#/login
 # ==============================================================================
 
 services:

@@ -25,8 +25,10 @@ Campus Loop 面向校内学生、认证公益社团与平台管理员，提供�
 | 后端框架 | Spring `6.2.11` + SpringMVC + MyBatis `3.5.19`（不使用 Spring Boot / Lombok） |
 | 运行环境 | JDK `17`、Tomcat `10.1.61`（Jakarta EE 10 / Servlet `6.0`）、Maven `3.9+` |
 | 数据与缓存 | MySQL `5.7.17`（`utf8mb4` / InnoDB）、Redis `5.0`（支持故障平滑降级） |
-| 前端视图 | JSP + Bootstrap 5 + ECharts（深靛蓝 `#303E82` + 暖米纸感画布 `#F8F7F3`） |
+| 前端视图 | Vue 3 + Vite + ECharts（深靛蓝 `#303E82` + 暖米纸感画布 `#F8F7F3`） |
 | 核心工具 | Druid `1.2.23`、PageHelper `5.3.3`、jBCrypt `0.4`、Thumbnailator `0.4.20`、iTextPDF `5.5.13`、ZXing `3.5.3`、Apache POI `5.2.5` |
+
+经指导教师同意，前端视图层由 JSP + Bootstrap 5 切换为 Vue 3 + Vite + ECharts，部署方案为单 WAR 同源内嵌。全部 50 个 `/api/**` 接口契约与 15 张表保持不变。
 
 ---
 
@@ -37,13 +39,13 @@ Campus Loop 面向校内学生、认证公益社团与平台管理员，提供�
 ├── AGENTS.md                 # 全组协作规范、12/18 阶段分工与 AI 必读指引
 ├── README.md                 # 项目说明（本文件）
 ├── 产出物清单.md              # 课程全流程产出物编号与验收标准
-├── backend/                  # Java SSM 后端与 JSP 视图主工程（WAR 打包）
+├── backend/                  # Java SSM 后端与 WAR 构建工程
 │   ├── AGENTS.md             # 后端 Java 编码守则
 │   ├── pom.xml               # 锁定全部依赖与构建插件版本
 │   ├── docker-compose.yml    # 一键本地联调环境（MySQL 5.7 + Redis 5.0 + Tomcat 10.1）
 │   ├── sql/                  # 数据库建表脚本 schema.sql 与幂等初始化脚本 data.sql（15 张表）
-│   └── src/                  # Java 源码、MyBatis XML、JSP 视图与单元测试
-├── frontend/                 # 设计阶段 20 页高保真 UI 视觉原型（参考用）
+│   └── src/                  # Java 源码、MyBatis XML、Web 配置与单元测试
+├── frontend/                 # Vue 3 前端源码，Vite 构建产物位于 dist/
 └── docs-md/                  # 各阶段 Markdown 工程文档
     ├── 01-立项/              # 已归档锁定（01-01 ~ 01-06）
     ├── 03-设计/              # 已定稿真源（概要设计 V1.1、详细设计 V1.0）
@@ -56,29 +58,26 @@ Campus Loop 面向校内学生、认证公益社团与平台管理员，提供�
 
 ### 方式 A：Docker Compose 一键启动（推荐 macOS / 免配环境成员）
 
-前提：已安装 JDK 17+、Maven 与 Docker / OrbStack。
+在仓库根目录运行以下命令。需安装 Node.js（20.19+ 或 22.12+）、npm、JDK 17、Maven 与 Docker / OrbStack。
 
 ```sh
-# 1. 进入后端目录并打包 WAR
-cd backend
-mvn clean package
-
-# 2. 一键拉起 MySQL 5.7（自动建库建表导数据）+ Redis 5.0 + Tomcat 10.1
-docker compose up -d
+cd frontend
+npm ci
+npm run build
+cd ../backend
+mvn clean package && docker compose up -d
 ```
 
-启动完成后访问：
-- **登录页**：`http://localhost:8080/campus-loop/login`
-- **健康探针**：`http://localhost:8080/campus-loop/api/health`（返回 `{"code":0,"msg":"ok","data":"up"}`）
+单 WAR 集成后的登录地址为 `http://localhost:8080/campus-loop/#/login`。后端健康探针为 `http://localhost:8080/campus-loop/api/health`，返回 `{"code":0,"msg":"ok","data":"up"}`。
 
-> 如修改了代码，重新执行 `mvn clean package && docker compose up -d --force-recreate tomcat` 即可生效。
+> 只要先执行 `cd frontend && npm run build` 生成 `frontend/dist/index.html`，`backend/pom.xml` 的 `embed-vue` Profile 就会自动将 Vue 构建产物打入 `campus-loop.war` 根目录实现单 WAR 同源部署（旧 JSP 与页面控制器已移除）。日常修改前端热更新时，保持后端运行并在 `frontend/` 下执行 `npm run dev`，通过 `http://localhost:5173/#/login` 联调；Vite 默认将 API 与静态资源代理至 `http://127.0.0.1:8080/campus-loop`，可用 `CAMPUS_BACKEND_URL` 覆盖。
 
 ### 方式 B：Windows 本机直装启动
 
 按 `docs-md/01-立项/01-05 开发环境清单_V1.1.md` 配置本机 JDK 17、MySQL 5.7、Redis 5.0 与 Tomcat 10.1：
 1. 在 MySQL 5.7 中依次执行 `backend/sql/schema.sql` 与 `backend/sql/data.sql`；
 2. 核对 `backend/src/main/resources/jdbc.properties` 与 `redis.properties`（默认直连 `127.0.0.1:3306 / 6379`）；
-3. 在 `backend/` 下执行 `mvn clean package`，将 `backend/target/campus-loop.war` 部署至 Tomcat 10.1 `webapps/` 目录启动即可。
+3. 先在 `frontend/` 下执行 `npm ci` 和 `npm run build`，再进入 `backend/` 执行 `mvn clean package`，将 `backend/target/campus-loop.war` 部署至 Tomcat 10.1 的 `webapps/` 目录。Vue 联调入口同上。
 
 ### 预置演示账号（密码统一为 `123456`，库内存储 BCrypt 哈希）
 
@@ -97,14 +96,16 @@ docker compose up -d
 | 阶段 / 模块 | 状态 | 负责人 | 说明 |
 | --- | --- | --- | --- |
 | 第 0 阶段：SSM 工程骨架与依赖锁定 | ✅ 已完成 | 蒋岳霖（A） | Maven WAR 骨架、`backend/AGENTS.md`、`/api/health` |
-| 公共基础 4 块 + 横切最小底座 | ✅ 已完成 | 蒋岳霖（A） | 15 表 SQL/Entity/Mapper、24 响应码、文件与凭证目录隔离、JSP 骨架、消息/审计/积分底座 |
+| 公共基础 4 块 + 横切最小底座 | ✅ 已完成 | 蒋岳霖（A） | 15 表 SQL/Entity/Mapper、24 响应码、文件与凭证目录隔离、消息/审计/积分底座 |
 | 模块 01：用户登录与权限控制 | ✅ 已完成 | 蒋岳霖（A） | BCrypt 校验、防爆破、Session 轮换、停用账号实时拦截（`1005`）、同源 CSRF |
-| 模块 02：闲置物品发布与管理 | ✅ 已完成 | 蒋岳霖（A） | 发布/编辑合一、多图魔数校验压缩、状态机、逻辑删除与对应 JSP |
+| 模块 02：闲置物品发布与管理 | ✅ 已完成 | 蒋岳霖（A） | 发布/编辑合一、多图魔数校验压缩、状态机、逻辑删除与对应 Vue 页面 |
 | 模块 03 / 04：双模式流转 & 技能交换 | ✅ 已完成 | 陈春贤（B） | 双模式流转单状态机、成对锁单/解锁与技能交换匹配（`430536b`） |
-| 模块 06：闲置快捐通道与电子凭证 | 🚧 进行中 | 邓屠政阳（C） | 12/18 节点核心模块 |
-| 模块 08 & 业务 JSP 页面完善 | 🚧 进行中 | 易宸钰（D） | 物品检索筛选与各业务页 JSP 还原 |
+| 模块 06：闲置快捐通道与电子凭证 | ✅ 已完成 | 邓屠政阳（C） | 快捐申请、社团隔离审核、PDF+二维码凭证生成与公开脱敏验真 |
+| 模块 08 / 09 / 11：检索、推荐与数据看板 | 🚧 联调中 | 易宸钰（D） | 负责对应 Vue 页面联调 |
 | 模块 10 / 12 / 14：消息、后台审核、审计与项目说明 | ✅ 已完成 | 黄子贤（E） | 站内消息、待审物品审核上架、审计日志查询与项目说明文档（`88fbde1`） |
-| 模块 05 / 07 / 09 / 11 / 13 / 15 | 📋 后续迭代 | 全组 | 按立项书排期在后续联调阶段补齐 |
+| 模块 13：个人资料底座 | ✅ 已完成 | 黄子贤（E） / 蒋岳霖（A） | `/api/users/me` 资料查询、校区/学院修改与 BCrypt 改密 |
+| 前端视图层 | ✅ 已切换 Vue 3 | 全组 | 已接入真实 API，单 WAR 同源内嵌部署并验证通过（未实现接口 404 降级兜底） |
+| 模块 05 / 07 / 15 | 📋 后续迭代 | 全组 | 按立项书排期在后续联调阶段补齐 |
 
 ---
 

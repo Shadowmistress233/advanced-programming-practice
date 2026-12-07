@@ -67,6 +67,21 @@
         )
     </insert>
 
+    <update id="updateProfile">
+        UPDATE `user`
+        <set>
+            <if test="campus != null">campus = #{campus},</if>
+            <if test="college != null">college = #{college},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE `user`
+        SET password = #{password}
+        WHERE id = #{id}
+    </update>
+
     <update id="updateCreditScoreDelta">
         UPDATE `user`
         SET credit_score = GREATEST(0, credit_score + #{delta})

@@ -84,6 +84,9 @@ function save() {
       )
         body.append(k, v)
     for (const f of files.value) body.append('images', f)
+    if (curId && !files.value.length) {
+      for (const url of existingImages.value) body.append('keepImageUrls', url)
+    }
     await post('/items', body)
     notify('物品已提交审核')
     router.push('/mine')

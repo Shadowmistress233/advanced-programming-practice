@@ -19,5 +19,9 @@ public interface UserMapper {
 
     int insert(User user);
 
+    int updateProfile(@Param("id") Integer id, @Param("campus") String campus, @Param("college") String college);
+
+    int updatePassword(@Param("id") Integer id, @Param("password") String password);
+
     int updateCreditScoreDelta(@Param("id") Integer id, @Param("delta") Integer delta);
 }

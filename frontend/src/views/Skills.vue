@@ -144,8 +144,10 @@ function save() {
           <p class="small desc-line">{{ s.description }}</p>
           <div class="skill-foot">
             <span><User :size="12" /> {{ s.publisherName || '校内同学' }}</span>
-            <span><MapPin :size="12" /> {{ s.campus || '本部' }}</span>
-            <span class="tag sky"><ShieldCheck :size="11" /> 信用 {{ s.publisherCredit ?? 90 }}</span>
+            <span><MapPin :size="12" /> {{ s.campus || s.publisherCollege || '中南大学' }}</span>
+            <span class="tag sky">
+              <ShieldCheck :size="11" /> 信用 {{ s.publisherCreditScore ?? s.publisherCredit ?? 100 }}
+            </span>
           </div>
         </RouterLink>
       </div>

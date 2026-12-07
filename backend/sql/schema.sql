@@ -6,6 +6,8 @@
 --       共 15 张表、26 个索引、仅保留 2 条物理外键（fk_item_owner、fk_image_item）
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS `campus_loop`
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_general_ci;

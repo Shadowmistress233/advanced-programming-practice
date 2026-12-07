@@ -16,8 +16,8 @@ export const charityClubs = [
     desc: '接收书籍、文具与生活闲置，用于校园循环与公益助学',
   },
   {
-    clubId: 4,
-    clubName: '读书协会',
+    clubId: 3,
+    clubName: '中南读书协会',
     campus: '新校区',
     desc: '专注专业教材、考研资料与课外读物的校园漂流',
   },

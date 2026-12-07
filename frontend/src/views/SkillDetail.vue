@@ -61,7 +61,7 @@ function save(status) {
                 {{ data.status === 1 ? '开放邀约中' : '已关闭' }}
               </span>
             </div>
-            <span v-if="data.complementary || data.matchTags?.length" class="tag mint" style="gap: 4px">
+            <span v-if="data.complementary || data.highlyComplementary || data.matchTags?.length" class="tag mint" style="gap: 4px">
               <Sparkles :size="12" />
               <span>高度互补</span>
             </span>
@@ -74,10 +74,10 @@ function save(status) {
           </div>
           <p class="desc">{{ data.description }}</p>
 
-          <div v-if="data.complementary" class="comp-callout">
+          <div v-if="data.complementary || data.highlyComplementary" class="comp-callout">
             <Sparkles :size="16" />
             <div>
-              <b>{{ data.complementary }}</b>
+              <b>{{ typeof data.complementary === 'string' ? data.complementary : '你们的技能供需高度互补，非常适合互相交换！' }}</b>
               <small v-if="data.matchTags?.length">匹配交集标签：{{ data.matchTags.join('、') }}</small>
             </div>
           </div>
@@ -155,10 +155,10 @@ function save(status) {
               <span class="avatar">{{ (data.publisherName || '同')[0] }}</span>
               <div>
                 <b>{{ data.publisherName || '校内同学' }}</b>
-                <small><MapPin :size="12" /> {{ data.campus || '本部' }} · 已完成校园实名认证</small>
+                <small><MapPin :size="12" /> {{ data.campus || data.publisherCollege || '中南大学' }} · 已完成校园实名认证</small>
               </div>
               <span class="tag mint" style="margin-left: auto">
-                <ShieldCheck :size="12" /> 信用 {{ data.publisherCredit ?? 96 }}
+                <ShieldCheck :size="12" /> 信用 {{ data.publisherCreditScore ?? data.publisherCredit ?? 100 }}
               </span>
             </div>
           </section>

@@ -27,6 +27,11 @@ public interface FileStorageService {
     void saveCertificate(String certNo, byte[] pdfBytes);
 
     /**
+     * 检查受保护目录中是否已有可供下载的凭证文件。
+     */
+    boolean existsCertificate(String certNo);
+
+    /**
      * 流式读取电子捐赠凭证 PDF 到输出流（禁止整文件读入内存）。
      */
     void readCertificateStream(String certNo, OutputStream out);

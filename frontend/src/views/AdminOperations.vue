@@ -26,6 +26,16 @@ const query = reactive({ ...filters }),
   status = ref(1),
   action = ref('')
 
+const reportActions = computed(() => {
+  if (!selected.value) return []
+  if (status.value === 2) return ['驳回']
+  if (selected.value.reportType === '积分申诉') return ['回补积分', '转扣违约方']
+  return ['下架物品', '扣分', '限制发布', '停用账号']
+})
+watch([selected, status], () => {
+  action.value = reportActions.value[0] ?? ''
+})
+
 // 业务字典结构化状态
 const dictType = ref('category'),
   dictList = ref([]),
@@ -67,14 +77,13 @@ function filter() {
 function handle() {
   confirmAction('提交工单处置', '确认提交本次处理结论？申诉通过将按实扣分回补积分。', () =>
     run(async () => {
-      await post('/admin/reports/' + selected.value + '/handle', {
-        handleStatus: Number(status.value),
+      await post('/admin/reports/' + (selected.value.reportId ?? selected.value.id) + '/handle', {
+        handleStatus: status.value,
         action: action.value,
         remark: remark.value,
       })
       selected.value = null
       remark.value = ''
-      action.value = ''
       await state.reload()
       notify('工单处理完成')
     }),
@@ -100,9 +109,6 @@ const reportTone = (s) => (['gold', 'mint', 'rose'][s] || '')
   <main class="wrap live">
     <header class="page-title">
       <h1>{{ logs ? '操作日志' : dict ? '业务字典' : '工单处理（举报与积分申诉）' }}</h1>
-      <small v-if="logs">AOP @OperLog 异步只读审计日志，仅支持多条件筛选查询</small>
-      <small v-else-if="dict">对齐 15 表不扩表约定，分管分类树、只读成色、自提点与积分规则字典</small>
-      <small v-else>统一处置普通违规举报与积分扣分申诉工单</small>
     </header>
 
     <template v-if="dict">
@@ -307,7 +313,7 @@ const reportTone = (s) => (['gold', 'mint', 'rose'][s] || '')
               <button
                 v-if="r.handleStatus === 0"
                 class="primary"
-                @click="selected = r.reportId ?? r.id"
+                @click="selected = r"
               >
                 <ShieldAlert :size="14" />
                 <span>处理</span>
@@ -321,20 +327,22 @@ const reportTone = (s) => (['gold', 'mint', 'rose'][s] || '')
 
       <form v-if="selected" @submit.prevent="handle" class="panel stack">
         <div class="spread">
-          <h3>处置工单 #{{ selected }}</h3>
+          <h3>处置工单 #{{ selected.reportId ?? selected.id }}</h3>
           <button type="button" class="text" @click="selected = null">取消</button>
         </div>
         <div class="three">
           <label class="field">
             <span>处理结论</span>
             <select v-model="status">
-              <option value="1">核实成立 / 申诉通过</option>
-              <option value="2">驳回工单</option>
+              <option :value="1">核实成立 / 申诉通过</option>
+              <option :value="2">驳回工单</option>
             </select>
           </label>
           <label class="field">
             <span>处置动作</span>
-            <input v-model="action" required placeholder="如：下架物品 / 回补积分 / 驳回申请" />
+            <select v-model="action" required>
+              <option v-for="option in reportActions" :key="option" :value="option">{{ option }}</option>
+            </select>
           </label>
           <label class="field">
             <span>处置说明</span>

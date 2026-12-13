@@ -16,6 +16,26 @@
         <result column="create_time" property="createTime"/>
     </resultMap>
 
+    <resultMap id="DonationVOResultMap" type="com.csu.campusloop.vo.DonationVO">
+        <id column="donation_id" property="donationId"/>
+        <result column="item_id" property="itemId"/>
+        <result column="item_title" property="itemTitle"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="campus" property="campus"/>
+        <result column="condition_level" property="conditionLevel"/>
+        <result column="trade_mode" property="tradeMode"/>
+        <result column="donor_id" property="donorId"/>
+        <result column="donor_name" property="donorName"/>
+        <result column="club_id" property="clubId"/>
+        <result column="club_name" property="clubName"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_user" property="auditUser"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="certificate_no" property="certificateNo"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
     <sql id="Base_Column_List">
         id, item_id, donor_id, club_id, audit_status, audit_user,
         audit_time, audit_remark, certificate_no, create_time
@@ -25,6 +45,24 @@
         SELECT <include refid="Base_Column_List"/>
         FROM `donation`
         WHERE id = #{id}
+    </select>
+
+    <select id="selectDonationVOPage" resultMap="DonationVOResultMap">
+        SELECT d.id AS donation_id, d.item_id, i.title AS item_title,
+               i.cover_url, i.campus, i.condition_level, i.trade_mode,
+               d.donor_id, COALESCE(NULLIF(TRIM(donor.real_name), ''), donor.username) AS donor_name,
+               d.club_id, COALESCE(NULLIF(TRIM(club.real_name), ''), club.username) AS club_name,
+               d.audit_status, d.audit_user, d.audit_time, d.audit_remark, d.certificate_no, d.create_time
+        FROM `donation` d
+        LEFT JOIN `item` i ON i.id = d.item_id
+        LEFT JOIN `user` donor ON donor.id = d.donor_id
+        LEFT JOIN `user` club ON club.id = d.club_id
+        <where>
+            <if test="donorId != null">AND d.donor_id = #{donorId}</if>
+            <if test="clubId != null">AND d.club_id = #{clubId}</if>
+            <if test="auditStatus != null">AND d.audit_status = #{auditStatus}</if>
+        </where>
+        ORDER BY d.create_time DESC, d.id DESC
     </select>
 
     <select id="selectByCertificateNo" resultMap="DonationResultMap">
@@ -42,4 +80,19 @@
             #{auditTime}, #{auditRemark}, #{certificateNo}
         )
     </insert>
+
+    <update id="auditReject">
+        UPDATE `donation`
+        SET audit_status = 2, audit_user = #{auditUser}, audit_time = NOW(), audit_remark = #{auditRemark}
+        WHERE id = #{id} AND club_id = #{clubId} AND audit_status = 0
+    </update>
+
+    <update id="auditApprove">
+        UPDATE `donation`
+        <set>
+            audit_status = 1, audit_user = #{auditUser}, audit_time = NOW(), certificate_no = #{certificateNo},
+            <if test="auditRemark != null and auditRemark != ''">audit_remark = #{auditRemark},</if>
+        </set>
+        WHERE id = #{id} AND club_id = #{clubId} AND audit_status = 0
+    </update>
 </mapper>

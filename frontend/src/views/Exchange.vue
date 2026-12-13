@@ -47,7 +47,6 @@ function send() {
   <main class="wrap live">
     <header class="page-title">
       <h1>发起交换</h1>
-      <small>校内一对一锁单流转 · 防超卖、可追溯、超时自动释放</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <form class="split-desk" @submit.prevent="send">
@@ -142,7 +141,8 @@ function send() {
                 <small><Sparkles :size="12" /> {{ data.conditionLevel }} · <MapPin :size="12" /> {{ data.campus }}</small>
                 <small>面交点：{{ data.tradePlace || '协商校内自提点' }}</small>
                 <small>
-                  <ShieldCheck :size="12" /> 发布人：{{ data.sellerNickname || '校内同学' }} · 信用分 {{ data.sellerCreditScore ?? 90 }}
+                  <ShieldCheck :size="12" /> 发布人：{{ data.ownerName || data.sellerNickname || '校内同学' }} ·
+                  信用分 {{ data.ownerCreditScore ?? data.sellerCreditScore ?? 90 }}
                 </small>
               </div>
             </div>

@@ -8,8 +8,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -136,34 +138,43 @@ public class FileStorageServiceImpl implements FileStorageService {
 
     @Override
     public void saveCertificate(String certNo, byte[] pdfBytes) {
-        validateCertNo(certNo);
+        Path targetFile = resolveCertificatePath(certNo);
         if (pdfBytes == null || pdfBytes.length == 0) {
             throw new BizException(ErrorCode.DEPENDENCY_UNAVAILABLE, "生成的凭证 PDF 内容为空");
         }
-        String monthDir = extractCertMonth(certNo);
-        Path targetDir = certificateRoot.resolve(monthDir).normalize();
-        Path targetFile = targetDir.resolve(certNo + ".pdf").normalize();
-        if (!targetFile.startsWith(certificateRoot)) {
-            throw new BizException(ErrorCode.FORBIDDEN, "非法凭证路径");
-        }
+        Path targetDir = targetFile.getParent();
+        Path tmp = null;
         try {
             Files.createDirectories(targetDir);
-            Files.write(targetFile, pdfBytes);
+            tmp = Files.createTempFile(targetDir, certNo + "-", ".tmp");
+            Files.write(tmp, pdfBytes);
+            Files.move(tmp, targetFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
             log.error("Failed to save certificate {}", certNo, ex);
             throw new BizException(ErrorCode.DEPENDENCY_UNAVAILABLE, "电子捐赠凭证存储失败");
+        } finally {
+            if (tmp != null) {
+                try {
+                    Files.deleteIfExists(tmp);
+                } catch (IOException ex) {
+                    log.warn("Failed to clean up temporary certificate {}", certNo, ex);
+                }
+            }
         }
     }
 
     @Override
+    public boolean existsCertificate(String certNo) {
+        return Files.isRegularFile(resolveCertificatePath(certNo), LinkOption.NOFOLLOW_LINKS);
+    }
+
+    @Override
     public void readCertificateStream(String certNo, OutputStream out) {
-        validateCertNo(certNo);
-        String monthDir = extractCertMonth(certNo);
-        Path targetFile = certificateRoot.resolve(monthDir).resolve(certNo + ".pdf").normalize();
-        if (!targetFile.startsWith(certificateRoot) || !Files.isRegularFile(targetFile)) {
+        Path targetFile = resolveCertificatePath(certNo);
+        if (!Files.isRegularFile(targetFile, LinkOption.NOFOLLOW_LINKS)) {
             throw new BizException(ErrorCode.INVALID_STATE, "电子捐赠凭证文件不存在");
         }
-        try (InputStream in = Files.newInputStream(targetFile)) {
+        try (InputStream in = Files.newInputStream(targetFile, LinkOption.NOFOLLOW_LINKS)) {
             byte[] buffer = new byte[8192];
             int len;
             while ((len = in.read(buffer)) != -1) {
@@ -174,6 +185,15 @@ public class FileStorageServiceImpl implements FileStorageService {
             log.error("Error streaming certificate {}: {}", certNo, ex.getMessage());
             throw new BizException(ErrorCode.DEPENDENCY_UNAVAILABLE, "凭证流式读取失败");
         }
+    }
+
+    private Path resolveCertificatePath(String certNo) {
+        validateCertNo(certNo);
+        Path targetFile = certificateRoot.resolve(extractCertMonth(certNo)).resolve(certNo + ".pdf").normalize();
+        if (!targetFile.startsWith(certificateRoot)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "非法凭证路径");
+        }
+        return targetFile;
     }
 
     private void validateCertNo(String certNo) {

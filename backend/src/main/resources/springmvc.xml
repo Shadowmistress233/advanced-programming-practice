@@ -51,19 +51,15 @@
         </mvc:interceptor>
     </mvc:interceptors>
 
-    <!-- 静态资源映射：仅映射公开的物品实拍图目录 /upload/** 与前端静态资源 /static/** -->
+    <!-- 公开的物品实拍图、演示图片与 Vue 构建资源 -->
     <!-- 安全红线：严禁在此映射 /certificate/**，电子捐赠凭证 PDF 只能通过鉴权接口流式下载 -->
     <mvc:resources mapping="/upload/**" location="file:${file.upload.root}"/>
     <mvc:resources mapping="/static/**" location="/static/"/>
+    <mvc:resources mapping="/assets/**" location="/assets/"/>
+    <mvc:resources mapping="/picture/**" location="/picture/"/>
 
     <!-- 未匹配的静态请求交回 Tomcat 默认 Servlet 处理 -->
     <mvc:default-servlet-handler/>
-
-    <!-- JSP 视图解析器（统一对齐手册 /WEB-INF/views/，防止浏览器直接访问裸 JSP） -->
-    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
-        <property name="prefix" value="/WEB-INF/views/"/>
-        <property name="suffix" value=".jsp"/>
-    </bean>
 
     <!-- Jakarta Servlet 6.0 标准文件上传解析器（配合 web.xml 中的 multipart-config 使用） -->
     <bean id="multipartResolver" class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>

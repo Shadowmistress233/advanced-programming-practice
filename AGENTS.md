@@ -2,8 +2,9 @@
 
 ## 一、项目概览与当前阶段
 
-- **项目名称**：校园闲置互助流转平台（Campus Loop，Java SSM + MySQL 5.7 + Redis 5.0 + JSP/Bootstrap 5，详参 `README.md`）。
-- **专业名红线**：统一使用“**计算机科学与技术专业**”，严禁写为“软件工程专业”。
+- **项目名称**：校园闲置互助流转平台（Campus Loop，Java SSM + MySQL 5.7 + Redis 5.0，详参 `README.md`）。
+- **前端部署约定**：经指导教师同意，前端视图层由 JSP + Bootstrap 5 切换为 Vue 3 + Vite + ECharts，采用单 WAR 同源内嵌部署。全部 50 个 `/api/**` 接口契约与 15 张表保持不变。
+- **专业名称**统一使用“**计算机科学与技术专业**”。
 - **项目边界**：不介入线上资金交易、不提供物流配送、不直连学校真实内网生产库；以校内身份核验和线下面交核销为主。
 - **当前阶段（12/05—12/18 编码实现）**：基于 `backend/` 完成核心模块联调跑通，交付源码、`backend/sql/` 建库脚本与 `docs/04-实现/` 项目说明。
 
@@ -22,9 +23,9 @@
 | 成员 | 核心模块与任务 | 允许新增/修改的文件范围 |
 | --- | --- | --- |
 | A 蒋岳霖（组长） | 公共骨架、底座（10/14/07）、模块 01/02、Docker 环境与全组统筹 | `backend/` 公共骨架、`sql/`、`Auth*`/`Item*`/`Notify*`/`OperLog*`/`Credit*` 及跨文件统筹 |
-| B 陈春贤 | 模块 03（双模式流转）、04（技能交换），后续 05/09 | `ExchangeOrder*`、`Skill*` 及其 Mapper XML 扩展与 JSP/JS |
-| C 邓屠政阳 | 模块 06（闲置快捐通道与 PDF/脱敏验真），后续 07/15 | `Donation*`、凭证生成类及其 Mapper XML 扩展与 JSP/JS |
-| D 易宸钰 | JSP 页面完善（参考 `frontend/` 视觉原型，不改 `frontend/`）、模块 08（检索） | `backend/src/main/webapp/WEB-INF/views/`、`static/`、`ItemSearch*` 相关后端 |
+| B 陈春贤 | 模块 03（双模式流转）、04（技能交换），后续 05 | `ExchangeOrder*`、`Skill*`、对应 Mapper XML 与 Vue 页面 |
+| C 邓屠政阳 | 模块 06（闲置快捐通道与 PDF/脱敏验真），后续 07/15 | `Donation*`、凭证生成类、对应 Mapper XML 与 Vue 页面 |
+| D 易宸钰 | 模块 08/09/11（检索、推荐、数据看板）及对应 Vue 页面联调 | `frontend/` 中对应 Vue 页面及 `ItemSearch*` 等模块后端 |
 | E 黄子贤 | 模块 12（后台审核与违规处置）、完善 10/14、项目说明文档 | `Admin*`、`Audit*`、`Report*`、`Notify`/`OperLog` 扩展、`docs-md/04-实现/` 说明文档 |
 
 - **权限规则**：AI 开工前若未知使用者身份先简短确认；B/C/D/E 的 AI **只能修改自己归属的文件**，他人文件只读参考；仅组长（A）可跨文件统筹对齐。

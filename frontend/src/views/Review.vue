@@ -75,9 +75,6 @@ const auditTone = (s) => (['gold', 'mint', 'rose'][s] || '')
   <main class="wrap live">
     <header class="page-title">
       <h1>{{ goods ? '物品审核' : isClubDesk ? '捐赠审核台' : '我的捐赠' }}</h1>
-      <small v-if="goods">支持批量通过或填写原因驳回，审核结果经 AOP 操作日志自动留痕</small>
-      <small v-else-if="isClubDesk">社团数据隔离加载 · 通过后自动生成 CLD 唯一防伪凭证并奖励捐赠人 +5 信用分</small>
-      <small v-else>查看已提交的公益捐赠审批进度与电子捐赠凭证</small>
     </header>
 
     <div v-if="!goods && isClubDesk && state.data.value" class="three club-stats">

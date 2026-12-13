@@ -48,7 +48,6 @@ function logout() {
   <main class="wrap live profile-live">
     <header class="page-title">
       <h1>个人中心</h1>
-      <small>学号、姓名与实名认证状态只读锁定 · 仅允许维护校区与学院资料</small>
     </header>
     <LoadState :state="state" v-slot="{ data }">
       <header class="station profile-hero">

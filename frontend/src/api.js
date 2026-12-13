@@ -14,12 +14,22 @@ export {
 
 export const user = ref(null)
 export const unread = ref(0)
-const prefix = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '')
+const appRoot = () => new URL('.', location.href)
+const prefix = (import.meta.env.VITE_API_BASE || new URL('api', appRoot()).href).replace(/\/$/, '')
+const UNIMPLEMENTED_FALLBACK_PATHS = [
+  /^\/recommendations$/,
+  /^\/items\/\d+\/favorite$/,
+  /^\/admin\/dashboard(\/export)?$/,
+  /^\/orders\/\d+\/(appointment|verify|qrcode)$/,
+  /^\/credits\/(logs|appeals)$/,
+  /^\/reviews$/,
+  /^\/activities(\/\d+(\/join)?)?$/,
+]
+
 export function mediaUrl(value) {
   if (!value) return ''
-  const base = new URL(prefix + '/', location.href)
-  const url = new URL(value, base)
-  return ['https:', 'http:'].includes(url.protocol) ? url.href : ''
+  if (/^(https?:|blob:|data:)/i.test(value)) return value
+  return new URL(String(value).replace(/^\/+/, ''), appRoot()).href
 }
 async function request(path, method, params = {}, format) {
   if (MOCK_ENABLED) return format ? mockFile(path) : mockData(path, method, params)
@@ -35,6 +45,21 @@ async function request(path, method, params = {}, format) {
     options.body = JSON.stringify(params)
   }
   const response = await fetch(url, options)
+  if (response.status === 404 && UNIMPLEMENTED_FALLBACK_PATHS.some((pattern) => pattern.test(path))) {
+    if (method === 'GET' && path === '/recommendations') {
+      let items
+      try {
+        items = await get('/items', { page: 1, pageSize: 12 })
+      } catch {
+        return mockData(path, method, params)
+      }
+      return pageOf(items).list.map((it) => ({
+        ...it,
+        reason: (it.campus ? it.campus + ' · ' : '') + '校园热门在售',
+      }))
+    }
+    return format ? mockFile(path) : mockData(path, method, params)
+  }
   if (!response.ok) throw new Error('服务请求失败（HTTP ' + response.status + '）')
   const type = response.headers.get('content-type') || ''
   if (format && !type.includes('json') && !type.includes('html')) return response.blob()

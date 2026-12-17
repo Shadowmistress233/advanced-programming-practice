@@ -63,6 +63,10 @@ public class ItemController {
         return Result.ok(itemService.pageMine(query, current));
     }
 
+
+    /**
+     * 公开广场分页查询（按分类、校区、交易模式、关键字筛选）。
+     */
     @GetMapping
     public Result<PageResult<ItemVO>> listOnSale(@RequestParam(required = false) Integer categoryId,
                                                  @RequestParam(required = false) String campus,

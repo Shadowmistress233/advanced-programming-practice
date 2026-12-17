@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.RecommendMapper">
+    <resultMap id="RecommendCard" type="com.csu.campusloop.vo.RecommendItemVO"
+               extends="com.csu.campusloop.mapper.ItemSearchMapper.ItemCardResultMap">
+        <result column="category_id" property="categoryId"/>
+    </resultMap>
+
+    <!-- FIELD 返回编号在列表中的位置，保留 Redis 给出的优先顺序。 -->
+    <sql id="ids">
+        <foreach collection="ids" item="id" separator=",">#{id}</foreach>
+    </sql>
+    <sql id="categories">
+        <foreach collection="categories" item="id" separator=",">#{id}</foreach>
+    </sql>
+
+    <!-- 命中缓存也复核校区和在售状态，避免向用户推荐已下架的旧卡片。 -->
+    <select id="selectCandidates" resultMap="RecommendCard">
+        SELECT i.id, i.title, i.category_id, c.category_name, i.cover_url, i.price,
+               i.trade_mode, i.campus, i.condition_level, i.view_count
+        FROM item i JOIN category c ON c.id = i.category_id
+        WHERE i.status = 1 AND i.is_deleted = 0
+        <if test="campus != null">AND i.campus = #{campus}</if>
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">
+                AND i.id IN (<include refid="ids"/>)
+                ORDER BY FIELD(i.id, <include refid="ids"/>),
+            </when>
+            <when test="categories != null and !categories.isEmpty()">
+                AND i.category_id IN (<include refid="categories"/>)
+                ORDER BY FIELD(i.category_id, <include refid="categories"/>),
+            </when>
+            <otherwise>ORDER BY</otherwise>
+        </choose>
+        i.view_count DESC, i.id DESC LIMIT 12
+    </select>
+</mapper>

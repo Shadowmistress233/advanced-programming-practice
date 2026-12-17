@@ -34,7 +34,8 @@ watch(
 
 const categories = useLoad(() => get('/categories/tree'))
 const results = useLoad(
-  () => get('/items', { ...route.query, page: page.value, pageSize: 12 }),
+  // 从首页点分类进入时，地址栏可能没有排序参数，也要走完整的检索接口。
+  () => get('/items', { ...route.query, sort: route.query.sort || defaults.sort, page: page.value, pageSize: 12 }),
   [() => route.query, page],
 )
 
@@ -54,6 +55,12 @@ function reset() {
   apply()
 }
 function apply() {
+  // 用户填反了价格上下限时，输入框和发送给后端的范围保持一致。
+  const { minPrice, maxPrice } = filters
+  if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
+    filters.minPrice = maxPrice
+    filters.maxPrice = minPrice
+  }
   router.replace({
     path: '/search',
     query: Object.fromEntries(Object.entries({ ...filters, page: 1 }).filter(([, v]) => v !== '')),
@@ -94,7 +101,7 @@ function setPage(p) {
     <form class="filter-bar panel" @submit.prevent="apply">
       <label class="field">
         <span>关键词</span>
-        <input v-model="filters.keyword" type="search" placeholder="物品名 / 分类 / 关键词" />
+        <input v-model="filters.keyword" type="search" placeholder="至少两个字，可搜物品名或分类" />
       </label>
       <label class="field">
         <span>分类</span>
@@ -133,7 +140,7 @@ function setPage(p) {
       </label>
       <label class="field">
         <span>最高价</span>
-        <input v-model="filters.maxPrice" type="number" :min="filters.minPrice || 0" step=".01" />
+        <input v-model="filters.maxPrice" type="number" min="0" step=".01" />
       </label>
       <label class="field">
         <span>排序</span>

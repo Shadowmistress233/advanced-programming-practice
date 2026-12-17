@@ -1,0 +1,4 @@
+from: markdown+lists_without_preceding_blankline
+reference-doc: ${.}/style.docx
+filters:
+  - ${.}/linebreaks.lua

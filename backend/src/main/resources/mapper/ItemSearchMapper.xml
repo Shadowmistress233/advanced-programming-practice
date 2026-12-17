@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.csu.campusloop.mapper.ItemSearchMapper">
+
+    <!-- 把 SQL 查出来的列映射到 ItemCardVO 的属性，例如 category_name 对应 categoryName。 -->
+    <resultMap id="ItemCardResultMap" type="com.csu.campusloop.vo.ItemCardVO">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="cover_url" property="coverUrl"/>
+        <result column="price" property="price"/>
+        <result column="trade_mode" property="tradeMode"/>
+        <result column="campus" property="campus"/>
+        <result column="condition_level" property="conditionLevel"/>
+        <result column="view_count" property="viewCount"/>
+    </resultMap>
+
+    <!-- 先确认所选分类是一级分类，再从 category 表查它的可见子分类编号。 -->
+    <select id="selectVisibleChildCategoryIds" resultType="java.lang.Integer">
+        SELECT child.id
+        FROM category child
+        JOIN category parent ON parent.id = child.parent_id
+        WHERE parent.id = #{categoryId}
+          AND parent.parent_id = 0
+          AND child.is_show = 1
+    </select>
+
+    <!-- 查商品卡片需要的字段，同时从分类表取分类名称。 -->
+    <select id="selectOnSaleList" resultMap="ItemCardResultMap">
+        SELECT i.id, i.title, c.category_name, i.cover_url, i.price,
+               i.trade_mode, i.campus, i.condition_level, i.view_count
+        FROM item i
+        LEFT JOIN category c ON c.id = i.category_id
+        <!-- 无论传入哪些筛选条件，都只查在售且未删除的物品。 -->
+        WHERE i.status = 1
+          AND i.is_deleted = 0
+        <!-- 有分类编号时才追加 IN 条件。foreach 会给列表里的每个编号生成一个绑定参数。 -->
+        <if test="categoryIds != null and !categoryIds.isEmpty()">
+            AND i.category_id IN
+            <foreach collection="categoryIds" item="categoryId" open="(" separator="," close=")">
+                #{categoryId}
+            </foreach>
+        </if>
+        <!-- 成色、校区和流转方式都是可选条件。填了哪项，就追加哪项的等值条件。 -->
+        <if test="query.conditionLevel != null and query.conditionLevel != ''">
+            AND i.condition_level = #{query.conditionLevel}
+        </if>
+        <if test="query.campus != null and query.campus != ''">
+            AND i.campus = #{query.campus}
+        </if>
+        <if test="query.tradeMode != null and query.tradeMode != ''">
+            AND i.trade_mode = #{query.tradeMode}
+        </if>
+        <!-- 最低价和最高价分别判断。只传最高价时，SQL 只限制价格上限。 -->
+        <if test="query.minPrice != null">
+            AND i.price &gt;= #{query.minPrice}
+        </if>
+        <if test="query.maxPrice != null">
+            AND i.price &lt;= #{query.maxPrice}
+        </if>
+        <!-- 标题、描述、分类名任意一处包含关键词就算匹配。ESCAPE '!' 要和 Service 的处理配套。 -->
+        <if test="keywordPattern != null">
+            AND (i.title LIKE #{keywordPattern} ESCAPE '!'
+                 OR i.description LIKE #{keywordPattern} ESCAPE '!'
+                 OR c.category_name LIKE #{keywordPattern} ESCAPE '!')
+        </if>
+        <!-- 根据传入的排序名选一条写好的排序规则，默认按最新发布。 -->
+        ORDER BY
+        <choose>
+            <when test="query.sort == 'hot'">i.view_count DESC</when>
+            <when test="query.sort == 'price_asc'">i.price ASC</when>
+            <when test="query.sort == 'price_desc'">i.price DESC</when>
+            <otherwise>i.create_time DESC</otherwise>
+        </choose>
+        <!-- 价格或热度相同时，按物品编号从大到小排，保证翻页顺序稳定。 -->
+        , i.id DESC
+    </select>
+</mapper>

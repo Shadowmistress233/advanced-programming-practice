@@ -33,23 +33,96 @@
           AND campus = #{campus}
     </select>
 
+    <select id="selectRange" resultMap="StatDailyResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM stat_daily
+        WHERE campus = #{campus} AND stat_date BETWEEN #{start} AND #{end}
+        ORDER BY stat_date
+    </select>
+
+    <!-- 分类分布只统计日表已覆盖的日期，避免把尚未汇总的发布算进占比。 -->
+    <resultMap id="CategoryCount" type="java.util.HashMap">
+        <id column="category_id" property="id" javaType="java.lang.Integer"/>
+        <result column="category_name" property="name" javaType="java.lang.String"/>
+        <result column="amount" property="amount" javaType="java.lang.Long"/>
+    </resultMap>
+    <select id="categoryCounts" resultMap="CategoryCount">
+        SELECT i.category_id, COALESCE(c.category_name, '未分类') AS category_name, COUNT(*) AS amount
+        FROM stat_daily s
+        JOIN item i ON i.create_time &gt;= s.stat_date AND i.create_time &lt; DATE_ADD(s.stat_date, INTERVAL 1 DAY)
+        LEFT JOIN category c ON c.id = i.category_id
+        WHERE s.campus = #{campus} AND s.stat_date BETWEEN #{start} AND #{end}
+        <include refid="campusFilter"/>
+        GROUP BY i.category_id, c.category_name ORDER BY amount DESC, i.category_id
+    </select>
+
+    <sql id="campusFilter">
+        <if test="campus != 'ALL'">AND i.campus = #{campus}</if>
+    </sql>
+
+    <!-- 把四种业务动作合在一起再计数，避免多张一对多表直接关联把数量乘大。
+         每个动作使用自己的发生时间，同一笔订单可以在不同日期发起、成交。 -->
+    <select id="summarize" resultMap="StatDailyResultMap">
+        SELECT #{statDate} AS stat_date, #{campus} AS campus,
+               COUNT(CASE WHEN kind = 'publish' THEN 1 END) AS publish_count,
+               COUNT(CASE WHEN kind = 'intent' THEN 1 END) AS order_count,
+               COUNT(CASE WHEN kind = 'finish' THEN 1 END) AS finish_count,
+               COUNT(CASE WHEN mode = 'exchange' THEN 1 END) AS exchange_count,
+               COUNT(CASE WHEN mode = 'consign' THEN 1 END) AS consign_count,
+               COUNT(CASE WHEN kind = 'donation' THEN 1 END) AS donation_count,
+               COUNT(DISTINCT actor) AS active_user_count
+        FROM (
+            SELECT 'publish' AS kind, i.owner_id AS actor, NULL AS mode
+            FROM item i
+            WHERE i.create_time &gt;= #{statDate} AND i.create_time &lt; DATE_ADD(#{statDate}, INTERVAL 1 DAY)
+            <include refid="campusFilter"/>
+            UNION ALL
+            SELECT 'intent', o.from_user_id, o.trade_mode
+            FROM exchange_order o JOIN item i ON i.id = o.item_id
+            WHERE o.create_time &gt;= #{statDate} AND o.create_time &lt; DATE_ADD(#{statDate}, INTERVAL 1 DAY)
+            <include refid="campusFilter"/>
+            UNION ALL
+            SELECT 'finish', o.from_user_id, NULL
+            FROM exchange_order o JOIN item i ON i.id = o.item_id
+            WHERE o.order_status = 3 AND o.finish_time &gt;= #{statDate}
+              AND o.finish_time &lt; DATE_ADD(#{statDate}, INTERVAL 1 DAY)
+            <include refid="campusFilter"/>
+            UNION ALL
+            SELECT 'donation', d.donor_id, NULL
+            FROM donation d JOIN item i ON i.id = d.item_id
+            WHERE d.audit_status = 1 AND d.audit_time &gt;= #{statDate}
+              AND d.audit_time &lt; DATE_ADD(#{statDate}, INTERVAL 1 DAY)
+            <include refid="campusFilter"/>
+        ) actions
+    </select>
+
+    <!-- 浏览和违约没有历史时间明细。事件发生时原子累加，重跑日任务时保留原值。 -->
+    <insert id="incrementEvent">
+        INSERT INTO stat_daily (stat_date, campus, view_count, default_count) VALUES
+        (#{statDate}, 'ALL', #{views}, #{defaults})
+        <if test="campus != null and campus != 'ALL'">
+            , (#{statDate}, #{campus}, #{views}, #{defaults})
+        </if>
+        ON DUPLICATE KEY UPDATE
+            view_count = view_count + VALUES(view_count),
+            default_count = default_count + VALUES(default_count)
+    </insert>
+
     <insert id="upsert" parameterType="com.csu.campusloop.entity.StatDaily">
         INSERT INTO `stat_daily` (
             stat_date, campus, publish_count, view_count, order_count, finish_count,
             exchange_count, consign_count, donation_count, default_count, active_user_count
         ) VALUES (
-            #{statDate}, #{campus}, #{publishCount}, #{viewCount}, #{orderCount}, #{finishCount},
-            #{exchangeCount}, #{consignCount}, #{donationCount}, #{defaultCount}, #{activeUserCount}
+            #{statDate}, #{campus}, #{publishCount}, 0, #{orderCount}, #{finishCount},
+            #{exchangeCount}, #{consignCount}, #{donationCount}, 0, #{activeUserCount}
         )
         ON DUPLICATE KEY UPDATE
             publish_count = VALUES(publish_count),
-            view_count = VALUES(view_count),
             order_count = VALUES(order_count),
             finish_count = VALUES(finish_count),
             exchange_count = VALUES(exchange_count),
             consign_count = VALUES(consign_count),
             donation_count = VALUES(donation_count),
-            default_count = VALUES(default_count),
             active_user_count = VALUES(active_user_count)
     </insert>
 </mapper>

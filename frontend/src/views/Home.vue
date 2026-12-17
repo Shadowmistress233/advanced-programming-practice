@@ -7,7 +7,18 @@ import ItemCard from '../components/ItemCard.vue'
 
 const batch = ref(0)
 const selectedCat = ref('')
-const rec = useLoad(() => get('/recommendations', { campus: user.value?.campus }), [() => user.value?.campus])
+// 同一校区切换账号也要重新请求，避免继续展示上一位用户的兴趣。
+const rec = useLoad(
+  () => {
+    batch.value = 0
+    return get('/recommendations', { campus: user.value?.campus })
+  },
+  [() => user.value?.userId, () => user.value?.campus],
+)
+const heading = computed(() => {
+  const reason = rec.data.value?.[0]?.reason
+  return ['全校热门', '同校区热门'].includes(reason) ? reason : '为你推荐'
+})
 const latest = useLoad(() => get('/items', { sort: 'latest', page: 1, pageSize: 12 }))
 const categories = useLoad(() => get('/categories/tree'))
 const catItems = useLoad(
@@ -106,7 +117,7 @@ const categoryIcon = {
     <template v-else>
       <section>
         <div class="section-head home-sec-head">
-          <h2>为你推荐</h2>
+          <h2>{{ heading }}</h2>
           <button v-if="rec.data.value?.length > 4" class="last" @click="batch++">
             <RefreshCw :size="14" :stroke-width="1.8" />
             <span>换一批</span>
